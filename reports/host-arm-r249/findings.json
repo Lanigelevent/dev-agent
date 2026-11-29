@@ -1,0 +1,779 @@
+{
+  "samples": {
+    "AA-Factory_aafactory-prototype_17-a1978cb7": [],
+    "DisciplinedSoftware_Codebase-Conversion_1-4b46d68c": [
+      {
+        "loc": "fortran_to_rust/benchmarker.py:185",
+        "desc": "Rust基准测试模板中调用目标函数的代码被注释掉，导致基准仅测量输入创建和black_box，无法反映真实函数性能，性能对比数据虚假。",
+        "evidence": "第185行：`        // {fn_lower}({call_args});  // uncomment once the Rust signature is known`",
+        "severity": "高",
+        "confidence": "高",
+        "cause": "生成Rust基准时未知函数签名，因此未实现调用；但基准流程仍继续执行，产出无效时间。",
+        "fix": "解析生成的Rust函数签名，生成正确的调用代码；或在无法确定签名时跳过Rust基准并报告错误，而不是生成虚假数据。",
+        "engine": "host",
+        "sample_id": "DisciplinedSoftware_Codebase-Conversion_1-4b46d68c"
+      },
+      {
+        "loc": "convert.py:187",
+        "desc": "即使使用策略3（Hybrid Rule-Based，声称可完全离线），非交互模式仍实例化LLMClient，若LLMClient要求API密钥，则默认运行会失败。",
+        "evidence": "第187行：`llm = LLMClient()`，在此之前未根据策略条件判断。",
+        "severity": "中",
+        "confidence": "中",
+        "cause": "代码未根据所选策略决定是否需要LLM客户端；LLMClient的构造函数可能强制要求认证。",
+        "fix": "仅当策略为1或2时才创建LLMClient；对于策略3，传递`llm=None`或使LLMClient可延迟初始化。",
+        "engine": "host",
+        "sample_id": "DisciplinedSoftware_Codebase-Conversion_1-4b46d68c"
+      },
+      {
+        "loc": ".devcontainer/devcontainer.json:21",
+        "desc": "postCreateCommand 使用 `2>/dev/null || true` 静默忽略所有错误，若 pip install 失败（例如权限问题或 requirements.txt 缺失），用户将无法感知，直到运行时导入失败。",
+        "evidence": "第21行：`\"postCreateCommand\": \"pip install --no-cache-dir -e . 2>/dev/null || true\"`",
+        "severity": "中",
+        "confidence": "高",
+        "cause": "为了在安装失败时不阻断容器创建，但完全隐藏了错误信息。",
+        "fix": "移除 `2>/dev/null`，至少将错误输出到日志或打印警告；或使用条件判断并记录失败。",
+        "engine": "host",
+        "sample_id": "DisciplinedSoftware_Codebase-Conversion_1-4b46d68c"
+      },
+      {
+        "loc": ".devcontainer/Dockerfile:31",
+        "desc": "在 USER vscode 后运行 pip install 安装全局依赖，但 vscode 用户通常无权写入系统 site-packages，可能导致构建失败。",
+        "evidence": "第22行 `USER vscode`，第31行 `RUN pip install --no-cache-dir -r /tmp/requirements.txt`",
+        "severity": "中",
+        "confidence": "中",
+        "cause": "未考虑非root用户安装全局Python包的权限问题。",
+        "fix": "使用 `pip install --user` 或切换到 root 安装，或创建虚拟环境。",
+        "engine": "host",
+        "sample_id": "DisciplinedSoftware_Codebase-Conversion_1-4b46d68c"
+      },
+      {
+        "loc": "README.md:110",
+        "desc": "README 称默认使用 GitHub Models API，但 convert.py 的文档字符串称 LLM_PROVIDER 默认是 'copilot'，两者可能指向不同的端点或认证方式，导致用户配置困惑。",
+        "evidence": "README.md 第110行左右：'The pipeline uses the GitHub Models API ... by default'；convert.py 第20行：'LLM_PROVIDER copilot | openai | openai_compatible (default: copilot)'",
+        "severity": "低",
+        "confidence": "中",
+        "cause": "文档与代码注释未同步更新。",
+        "fix": "统一文档和代码中的默认 provider 描述，明确 copilot 是否实际使用 GitHub Models API。",
+        "engine": "host",
+        "sample_id": "DisciplinedSoftware_Codebase-Conversion_1-4b46d68c"
+      }
+    ],
+    "Hermione-Granger-1176_artifacts_24-5d880a71": [
+      {
+        "loc": ".github/workflows/update.yml:168",
+        "desc": "选择性 app 浏览器/缩略图 slug 通过 `scope == 'changed' && slugs || ''` 计算，当 slugs 为空串（或含空元素）时结果坍缩为空串，与 scope 为 none/all 时的空值无法区分，可能被对应 make 目标解释为“全部运行”或“跳过”，导致非预期的全量浏览器/缩略图任务或漏跑。",
+        "evidence": "ARTIFACTS_BROWSER_APP_SLUGS: ${{ needs.plan.outputs.browser-scope == 'changed' && needs.plan.outputs.changed-slugs || '' }}；ARTIFACTS_THUMBNAIL_SLUGS: ${{ needs.plan.outputs.thumbnail-scope == 'changed' && needs.plan.outputs.thumbnail-slugs || '' }}",
+        "severity": "中",
+        "confidence": "中",
+        "cause": "GitHub Actions 的 &&/|| 逻辑把空字符串按 falsy 处理，空值语义在 changed/none/all 之间不可区分。",
+        "fix": "仅在 scope=='changed' 且 slugs 非空时设置环境变量，或改用显式条件步骤；对空值给出明确默认（如 none）而非空串。",
+        "engine": "host",
+        "sample_id": "Hermione-Granger-1176_artifacts_24-5d880a71"
+      },
+      {
+        "loc": ".github/workflows/update.yml:152",
+        "desc": "原 `make check` 完整发布门禁被替换为 `make check-local` 加手动组合的 `test-browser-root`/`test-browser-apps`/`thumbnails`/`index`/`site`。若 `make check` 还包含 check-local 之外的检查（如 lint、依赖/安全审计、链接检查等），这些检查会在 PR 验证中缺失，与本次“安全加固”目标相悖。",
+        "evidence": "- run: make COVERAGE_OUTPUT=js-coverage.txt check\n+ run: make COVERAGE_OUTPUT=js-coverage.txt check-local\n+ ... make test-browser-root / make test-browser-apps / make thumbnails / make index / make site",
+        "severity": "中",
+        "confidence": "低",
+        "cause": "拆分门禁时假设 check-local 加浏览器测试等目标等价于 make check，未核对 make check 的实际职责集合。",
+        "fix": "确认 `make check` 包含的全部检查，或保留 `make check`（让其中的重型步骤复用已生成的产物/缓存），避免遗漏检查项。",
+        "engine": "host",
+        "sample_id": "Hermione-Granger-1176_artifacts_24-5d880a71"
+      },
+      {
+        "loc": ".editorconfig:58",
+        "desc": "`[apps/**]` 的整体 unset 被收窄为按扩展名的规则；apps 下未列出的文件类型（.json/.yml/.py/.sh 等）不再 unset，将回退到全局 editorconfig 缩进/换行规则，可能导致 artifacts 目录内文件被编辑器自动格式化。",
+        "evidence": "-[apps/**]\n-indent_style = unset\n-indent_size = unset\n-trim_trailing_whitespace = unset\n+[apps/**/*.js] indent_style = space ...\n+[apps/**/*.{txt,webp,png,svg,ico}] indent_style = unset ...",
+        "severity": "低",
+        "confidence": "中",
+        "cause": "将兜底规则替换为白名单扩展名规则，未覆盖其余文件类型。",
+        "fix": "保留一个兜底 `[apps/**]` unset 段并用具体类型覆盖，或补齐其余文件类型的 unset 规则。",
+        "engine": "host",
+        "sample_id": "Hermione-Granger-1176_artifacts_24-5d880a71"
+      },
+      {
+        "loc": ".github/pull_request_template.md:7",
+        "desc": "PR 模板使用 `make check-web`，而 CONTRIBUTING/文档与 Makefile 中对应目标为 `make web`（以及 `make check`），命名不一致可能误导贡献者运行不存在的目标。",
+        "evidence": "- [ ] `make check-web` (if browser behavior, mature app runtime, or thumbnails changed)；CONTRIBUTING: `make web` when root-gallery browser behavior or thumbnails change",
+        "severity": "低",
+        "confidence": "中",
+        "cause": "模板目标名与现有文档/目标命名未对齐。",
+        "fix": "统一为目标实际名称（若 `make check-web` 不存在则改为 `make web`/`make check`），并与 docs 保持一致。",
+        "engine": "host",
+        "sample_id": "Hermione-Granger-1176_artifacts_24-5d880a71"
+      },
+      {
+        "loc": ".github/workflows/live-site-smoke.yml:40",
+        "desc": "从 pyproject 读取的 site_url 未做校验即写入 GITHUB_OUTPUT 并作为浏览器测试地址；若值含换行或 `=` 会破坏 output 解析，取到错误 URL。",
+        "evidence": "site_url=$(python3 -c \"import tomllib; print(tomllib.load(open('pyproject.toml','rb'))['tool']['artifacts']['site_url'])\")\necho \"url=${site_url}\" >> \"$GITHUB_OUTPUT\"",
+        "severity": "低",
+        "confidence": "低",
+        "cause": "直接拼接 ${site_url} 到 GITHUB_OUTPUT，未校验非空且无换行。",
+        "fix": "使用 `echo \"url<<EOF\"` 多行输出语法或先校验 site_url 非空且不含换行，失败时提前报错。",
+        "engine": "host",
+        "sample_id": "Hermione-Granger-1176_artifacts_24-5d880a71"
+      }
+    ],
+    "gagneurlab_PROTRIDER_10-b462b109": [
+      {
+        "loc": "README.md:136",
+        "desc": "README 声称默认会自动复用已有 checkpoint 并跳过训练，但配置实现中 checkpoint 加载是 opt-in，默认 None 会重新训练。",
+        "evidence": "README: `PROTRIDER automatically saves trained models and reuses them in subsequent runs... By default the model is saved to <out_dir>/model.pt.`；config.py checkpoint 注释: `If None: train from scratch and save to out_dir/model.pt` / `If path exists: load model from this path and skip training`。",
+        "severity": "中",
+        "confidence": "高",
+        "cause": "文档未同步 checkpoint opt-in 语义。",
+        "fix": "改写 README：默认训练并保存到 out_dir/model.pt；只有显式设置 checkpoint_path 且文件存在时才加载并跳过训练。",
+        "engine": "host",
+        "sample_id": "gagneurlab_PROTRIDER_10-b462b109"
+      },
+      {
+        "loc": "README.md:103",
+        "desc": "README 的 plot 命令改成位置参数 plot_type，但本 PR 未修改 cli.py 的 plot 命令，原命令使用 --plot_type。",
+        "evidence": "README 新增 `protrider plot --config config.yaml all`、`protrider plot --config config.yaml pvals`；diff 中 cli.py 只改了 run()，原 README 使用 `protrider plot --plot_type <plot_types> --config ... --out_dir ...`。",
+        "severity": "中",
+        "confidence": "中",
+        "cause": "文档命令与实际 CLI 参数不一致。",
+        "fix": "确认 plot CLI 参数；若未改 CLI，恢复 `--plot_type`/`--out_dir`，或同步修改 cli.py 支持位置参数并更新测试。",
+        "engine": "host",
+        "sample_id": "gagneurlab_PROTRIDER_10-b462b109"
+      },
+      {
+        "loc": "src/protrider/cli.py:259",
+        "desc": "将输出目录直接传给 fit_parameters.to_csv()，若 fit_parameters 是 DataFrame 会因目标是目录而失败。",
+        "evidence": "新增 `fit_parameters.to_csv(config.out_dir)`；同一处 result.save/model_info.save/config.save 都把 config.out_dir 当目录使用，README 也声明输出 fit_parameters.csv。",
+        "severity": "高",
+        "confidence": "中",
+        "cause": "误把输出目录当作 CSV 文件路径。",
+        "fix": "改为 `fit_parameters.to_csv(Path(config.out_dir) / 'fit_parameters.csv')`，或使用其自定义 save(out_dir) 方法。",
+        "engine": "host",
+        "sample_id": "gagneurlab_PROTRIDER_10-b462b109"
+      },
+      {
+        "loc": "src/protrider/config.py:49",
+        "desc": "gs_epochs 标注为 int 但默认值为 None，类型不一致，调用方若未处理 None 可能报错。",
+        "evidence": "`gs_epochs: int = None`（原为 `100`）。",
+        "severity": "低",
+        "confidence": "高",
+        "cause": "默认值改为 None 但未把类型改为 Optional。",
+        "fix": "改为 `gs_epochs: Optional[int] = None`，并在 find_latent_dim/训练流程中定义 None 的回退值。",
+        "engine": "host",
+        "sample_id": "gagneurlab_PROTRIDER_10-b462b109"
+      },
+      {
+        "loc": "README.md:14",
+        "desc": "目录中 'Running from the command line' 的锚点与实际标题不匹配，链接失效。",
+        "evidence": "目录项 `[Running from the command line](#running-from-the-command-line)`；标题为 `### Running PROTRIDER from the command line`，GitHub 生成锚点为 `#running-protrider-from-the-command-line`。",
+        "severity": "低",
+        "confidence": "高",
+        "cause": "手写 TOC 锚点遗漏 'protrider'。",
+        "fix": "将锚点改为 `#running-protrider-from-the-command-line`。",
+        "engine": "host",
+        "sample_id": "gagneurlab_PROTRIDER_10-b462b109"
+      },
+      {
+        "loc": "config.yaml:68",
+        "desc": "checkpoint 注释仍提到 CV 的 model_fold_N.pt，但本 PR 已删除 cross-validation 支持。",
+        "evidence": "`# If None: saves to out_dir/model.pt (or model_fold_N.pt for CV)`；同 PR 删除 config cross_val 字段、datasets/cv.py 和 CV 导出。",
+        "severity": "低",
+        "confidence": "高",
+        "cause": "删除 CV 后遗留注释。",
+        "fix": "删除 `(or model_fold_N.pt for CV)` 或恢复 CV 支持。",
+        "engine": "host",
+        "sample_id": "gagneurlab_PROTRIDER_10-b462b109"
+      },
+      {
+        "loc": "src/protrider/config.py:112",
+        "desc": "文档/配置说明允许 find_q_method 为整数，但校验直接调用 .isdigit()，YAML 传入 int 会 AttributeError。",
+        "evidence": "README/config.yaml 描述 `find_q_method` 可为 `OHT`、`gs`、`bs` 或整数；校验为 `self.find_q_method.isdigit()`。",
+        "severity": "中",
+        "confidence": "中",
+        "cause": "未把整数输入转为字符串或单独处理 int。",
+        "fix": "在 __post_init__ 中统一 `q_method = str(self.find_q_method)` 后校验，或显式支持 int 类型。",
+        "engine": "host",
+        "sample_id": "gagneurlab_PROTRIDER_10-b462b109"
+      }
+    ],
+    "github_copilot-sdk_1049-4f18d31b": [
+      {
+        "loc": "go/definetool.go:69",
+        "desc": "新增的 ConvertMCPCallToolResult 函数未在 normalizeResult 或工具调用结果处理路径中被调用，导致 Go SDK 仍无法自动处理 MCP CallToolResult。",
+        "evidence": "normalizeResult 函数仅处理字符串、ToolResult 和其他类型的 JSON 序列化，未检测 CallToolResult 形状；diff 仅添加了 ConvertMCPCallToolResult 函数和测试，未修改调用点。",
+        "severity": "高",
+        "confidence": "高",
+        "cause": "PR 添加了转换函数但遗漏了在工具结果规范化路径中集成调用。",
+        "fix": "在 normalizeResult 开头添加 if tr, ok := ConvertMCPCallToolResult(result); ok { return tr, nil }，或在其他工具结果处理入口调用该转换函数。",
+        "engine": "host",
+        "sample_id": "github_copilot-sdk_1049-4f18d31b"
+      },
+      {
+        "loc": "nodejs/src/types.ts:230",
+        "desc": "新增并导出的 convertMcpCallToolResult 未在 defineTool 或工具结果规范化逻辑中被调用，导致 Node.js SDK 仍无法自动处理 MCP CallToolResult。",
+        "evidence": "diff 仅添加 convertMcpCallToolResult 函数并导出，未修改 defineTool 或任何结果处理路径的调用逻辑。",
+        "severity": "高",
+        "confidence": "高",
+        "cause": "PR 添加了转换函数但遗漏了在工具调用结果处理路径中集成自动检测与转换。",
+        "fix": "在工具结果规范化处检测输入是否为 McpCallToolResult 形状，若是则调用 convertMcpCallToolResult，而非让用户手动调用。",
+        "engine": "host",
+        "sample_id": "github_copilot-sdk_1049-4f18d31b"
+      },
+      {
+        "loc": "python/copilot/tools.py:280",
+        "desc": "新增并导出的 convert_mcp_call_tool_result 未在 _normalize_result 或工具执行结果处理路径中被调用，导致 Python SDK 仍无法自动处理 MCP CallToolResult。",
+        "evidence": "diff 仅添加 convert_mcp_call_tool_result 函数并在 __init__.py 中导出，未修改 _normalize_result 或 define_tool 相关的结果处理逻辑。",
+        "severity": "高",
+        "confidence": "高",
+        "cause": "PR 添加了转换函数但遗漏了在工具结果规范化路径中集成调用。",
+        "fix": "在 _normalize_result 中检测输入是否为 MCP CallToolResult 形状，若是则调用 convert_mcp_call_tool_result 并返回其结果。",
+        "engine": "host",
+        "sample_id": "github_copilot-sdk_1049-4f18d31b"
+      },
+      {
+        "loc": "dotnet/src/Types.cs:402",
+        "desc": "SerializeAIContent 方法使用硬编码的 AIJsonUtilities.DefaultOptions 序列化未知 AIContent，未使用 ConvertFromInvocationResult 传入的 jsonOptions，导致序列化选项不一致。",
+        "evidence": "ConvertFromInvocationResult 接收 JsonSerializerOptions jsonOptions 参数，但 TryConvertFromAIContent/ConvertAIContents/SerializeAIContent 均未接收该参数，SerializeAIContent 中直接使用 AIJsonUtilities.DefaultOptions.GetTypeInfo(typeof(AIContent))。",
+        "severity": "中",
+        "confidence": "高",
+        "cause": "重构时将序列化选项遗漏，未将 jsonOptions 透传到 AI 内容序列化分支。",
+        "fix": "将 JsonSerializerOptions 沿 ConvertFromInvocationResult → TryConvertFromAIContent → ConvertAIContents → SerializeAIContent 传递，并在 SerializeAIContent 中使用传入的选项而非硬编码默认选项。",
+        "engine": "host",
+        "sample_id": "github_copilot-sdk_1049-4f18d31b"
+      },
+      {
+        "loc": "dotnet/src/Types.cs:384",
+        "desc": "DataContent 的 Base64Data.ToString() 可能返回类型名或非 base64 字符串，导致二进制数据（图片/资源）传输错误。",
+        "evidence": "代码 Data = dataContent.Base64Data.ToString()；Base64Data 属性名暗示它可能不是可直接 ToString() 得到 base64 的类型（如 BinaryData 或 ReadOnlyMemory<byte>），ToString() 不保证输出 base64 内容。",
+        "severity": "中",
+        "confidence": "中",
+        "cause": "未使用专门的 base64 转换 API，直接调用 ToString() 依赖了不确定的默认实现。",
+        "fix": "根据 Base64Data 的实际类型使用正确的转换方法，例如 BinaryData.ToBase64() 或 Convert.ToBase64String(memory.ToArray())，并添加针对二进制内容的单元测试。",
+        "engine": "host",
+        "sample_id": "github_copilot-sdk_1049-4f18d31b"
+      },
+      {
+        "loc": "go/definetool.go:135",
+        "desc": "ConvertMCPCallToolResult 中 contentRaw.([]any) 仅接受 []any，若调用方直接传入 map[string]any 且 content 字段为 []map[string]any 等常见 Go 切片类型，转换会失败返回 false。",
+        "evidence": "contentSlice, ok := contentRaw.([]any)；当 value 已经是 map[string]any 时不会走 JSON marshal/unmarshal 归一化路径，content 字段可能保留为 []map[string]any 或其他切片类型，导致类型断言失败。",
+        "severity": "中",
+        "confidence": "高",
+        "cause": "类型断言过窄，未处理多种切片表示形式，且直接 map 输入未经过 JSON 归一化。",
+        "fix": "在 content 解析处使用类型 switch 或反射处理 []any、[]map[string]any 等切片类型；或统一对 value 先做 json.Marshal/Unmarshal 归一化后再读取 content。",
+        "engine": "host",
+        "sample_id": "github_copilot-sdk_1049-4f18d31b"
+      }
+    ],
+    "gtronset_tablo-legacy-m3u_30-051c9cf3": [
+      {
+        "loc": "tablo_legacy_m3u/routes.py:259",
+        "desc": "`/watch` 触发的 tuner 刷新在返回 302 之前立即提交，此时客户端尚未跟随重定向真正开始拉流，刷新结果可能仍是旧 tuner 状态。",
+        "evidence": "`app_state.submit_tuner_refresh(_refresh_tuners)` 位于 `return Response(status=302, ...)` 之前；`get_watch_url()` 只生成播放地址，实际 tuner 占用通常发生在客户端请求该地址之后。",
+        "severity": "中",
+        "confidence": "中",
+        "cause": "后台刷新与客户端开始播放存在竞态，刷新可能早于 tuner 分配。",
+        "fix": "在返回重定向后延迟/重试刷新，或改为在状态轮询路径中基于短 TTL 主动获取；至少增加延迟并避免只刷新一次。",
+        "engine": "host",
+        "sample_id": "gtronset_tablo-legacy-m3u_30-051c9cf3"
+      },
+      {
+        "loc": "tests/test_tablo_client_caching.py:338",
+        "desc": "新的 tuner cache hit 测试使用默认 2 秒 TTL，并断言两次调用只命中一次 API；在慢 CI 上两次调用间隔可能超过 TTL，导致缓存过期而偶发失败。",
+        "evidence": "`test_get_tuners_cache_hit` 中 `first = tablo_client.get_tuners()` / `second = tablo_client.get_tuners()` 后断言 `len(responses.calls) == 1`；`TUNER_CACHE_TTL = 2` 且测试未冻结时间或覆盖 TTL。",
+        "severity": "中",
+        "confidence": "高",
+        "cause": "短 TTL 与真实时间依赖导致测试不确定性。",
+        "fix": "在这些缓存命中测试中显式传入较大的 `tuner_cache_ttl`，或使用 freezegun/time mock 控制时间。",
+        "engine": "host",
+        "sample_id": "gtronset_tablo-legacy-m3u_30-051c9cf3"
+      },
+      {
+        "loc": "tablo_legacy_m3u/app_state.py:84",
+        "desc": "`shutdown_executor()` 未与 `submit_tuner_refresh()` 共用 `_tuner_lock`，并发关闭时提交线程可能在 `executor.submit()` 上抛 `RuntimeError`。",
+        "evidence": "`submit_tuner_refresh` 持有 `_tuner_lock` 后调用 `self._tuner_executor.submit(task)`；`shutdown_executor` 直接调用 `self._tuner_executor.shutdown(...)`，没有加锁或状态同步。",
+        "severity": "中",
+        "confidence": "高",
+        "cause": "关闭 executor 与提交任务之间缺少同步，存在 check-then-act 竞态。",
+        "fix": "在 `shutdown_executor` 中获取 `_tuner_lock`，或增加 `_shutdown` 标志并在 `submit_tuner_refresh` 中检查；调用方（如 `/watch`）也应处理 `RuntimeError`。",
+        "engine": "host",
+        "sample_id": "gtronset_tablo-legacy-m3u_30-051c9cf3"
+      },
+      {
+        "loc": "tests/test_app_state.py:93",
+        "desc": "新增的 AppState 测试直接构造实例并提交任务，但没有关闭 executor，导致线程池工作线程在测试结束后继续存活。",
+        "evidence": "`test_submit_tuner_refresh_executes_task` 和 `test_submit_tuner_refresh_skips_if_pending` 中均为 `state = AppState()` 后调用 `submit_tuner_refresh`，未调用 `shutdown_executor()`；conftest 中已有可清理的 `app_state` fixture。",
+        "severity": "低",
+        "confidence": "高",
+        "cause": "AppState 新增了线程池生命周期，但测试未清理。",
+        "fix": "改用 `app_state` fixture，或在 `finally` 中调用 `state.shutdown_executor()`。",
+        "engine": "host",
+        "sample_id": "gtronset_tablo-legacy-m3u_30-051c9cf3"
+      },
+      {
+        "loc": "tests/conftest.py:60",
+        "desc": "`app_state` fixture 的返回类型 `Generator[AppState]` 缺少 send/return 类型参数，静态类型检查会报泛型参数不足。",
+        "evidence": "`def app_state() -> Generator[AppState]:`；`collections.abc.Generator` 需要 `[YieldType, SendType, ReturnType]` 三个参数。",
+        "severity": "低",
+        "confidence": "中",
+        "cause": "类型注解不完整。",
+        "fix": "改为 `Generator[AppState, None, None]` 或使用 `Iterator[AppState]`。",
+        "engine": "host",
+        "sample_id": "gtronset_tablo-legacy-m3u_30-051c9cf3"
+      }
+    ],
+    "jenreh_appkit_48-0c634d30": [
+      {
+        "loc": "components/appkit-assistant/src/appkit_assistant/components/mcp_app_bridge.jsx:72",
+        "desc": "buildCspMetaTag 将 CSP 域名直接拼接到 meta 标签的 content 属性中，未做 HTML 转义，可导致 CSP 注入或 XSS。",
+        "evidence": "函数中 `const connectSrc = csp.connectDomains?.join(\" \") || \"\";` 等直接拼接，最终 `return `<meta ... content=\"${directives}\">`;` 若域名包含双引号或特殊字符，可提前闭合属性并注入任意标签。",
+        "severity": "高",
+        "confidence": "高",
+        "cause": "未对来自 HTTP 响应头的域名值进行转义或格式校验。",
+        "fix": "对每个域名进行 HTML 属性转义（如替换 `\"` 为 `&quot;`），或使用 DOM API 创建 meta 标签并设置 content 属性；同时校验域名仅含合法字符。",
+        "engine": "host",
+        "sample_id": "jenreh_appkit_48-0c634d30"
+      },
+      {
+        "loc": "components/appkit-assistant/src/appkit_assistant/components/mcp_app_bridge.jsx:184",
+        "desc": "getDownloadFilename 直接调用 decodeURIComponent，若 URI 包含无效百分号编码会抛出 URIError，导致下载流程中断。",
+        "evidence": "函数实现 `return decodeURIComponent(uri.split(\"/\").pop() || \"download\");` 没有 try/catch 保护。",
+        "severity": "中",
+        "confidence": "高",
+        "cause": "未处理 decodeURIComponent 可能抛出的 URIError。",
+        "fix": "使用 try/catch 包裹 decodeURIComponent，失败时返回安全默认文件名（如 \"download\"）。",
+        "engine": "host",
+        "sample_id": "jenreh_appkit_48-0c634d30"
+      },
+      {
+        "loc": "components/appkit-assistant/src/appkit_assistant/components/mcp_app_bridge.jsx:300",
+        "desc": "将 tool-input/tool-result 的发送从 ui/initialize 响应后移到收到 ui/notifications/initialized 后，可能导致不发送 initialized 的旧客户端收不到 tool-input 而卡死。",
+        "evidence": "ui/initialize 分支中移除了 postToIframe 调用，改为在 `case \"ui/notifications/initialized\"` 中发送 tool-input 与 tool-result。",
+        "severity": "中",
+        "confidence": "中",
+        "cause": "为符合 MCP 规范调整时序，但未考虑向后兼容。",
+        "fix": "保留 ui/initialize 响应后立即发送的兼容行为，或设置超时在未收到 initialized 时仍发送 tool-input；可结合 View 能力检测。",
+        "engine": "host",
+        "sample_id": "jenreh_appkit_48-0c634d30"
+      },
+      {
+        "loc": "components/appkit-assistant/src/appkit_assistant/components/mcp_app_bridge.jsx:72",
+        "desc": "当服务器未提供 X-MCP-CSP 头时不注入任何 CSP meta 标签，仅依赖 iframe sandbox，允许视图向任意域发起网络请求，可能造成数据泄露或 CSRF。",
+        "evidence": "buildCspMetaTag 在 csp 为 null/undefined 时返回 null，调用处 `injectIntoHead(html, buildCspMetaTag(parsedCsp));` 不会注入 meta；注释明确说明依赖 sandbox 作为安全边界。",
+        "severity": "中",
+        "confidence": "中",
+        "cause": "为避免阻止合法 CDN 资源而选择不注入默认 CSP，但 sandbox 对网络请求的限制不足。",
+        "fix": "注入一个较宽松的默认 CSP（如限制 connect-src、img-src 等），并允许通过 X-MCP-CSP 头扩展；至少限制 connect-src 为 'self'。",
+        "engine": "host",
+        "sample_id": "jenreh_appkit_48-0c634d30"
+      },
+      {
+        "loc": "components/appkit-assistant/src/appkit_assistant/components/mcp_app_bridge.jsx:340",
+        "desc": "ui/initialize 响应中 availableDisplayModes 包含 \"fullscreen\"，但 ui/request-display-mode 处理仅当 View 的 appCapabilities.availableDisplayModes 包含 \"fullscreen\" 时才返回 fullscreen，否则返回 inline，导致 Host 声明与响应逻辑不一致。",
+        "evidence": "initialize 响应中 `availableDisplayModes: [\"inline\", \"fullscreen\"]`；request-display-mode 中 `const mode = requestedMode === \"fullscreen\" && viewModes.includes(\"fullscreen\") ? \"fullscreen\" : \"inline\";`。",
+        "severity": "低",
+        "confidence": "中",
+        "cause": "设计上既声明支持全屏又依赖 View 能力，导致逻辑矛盾。",
+        "fix": "要么从 availableDisplayModes 中移除 \"fullscreen\"，要么在 request-display-mode 中直接根据 Host 支持情况返回 fullscreen（若 Host 确实支持）。",
+        "engine": "host",
+        "sample_id": "jenreh_appkit_48-0c634d30"
+      },
+      {
+        "loc": "components/appkit-assistant/src/appkit_assistant/components/mcp_app_bridge.jsx:280",
+        "desc": "fetch 资源的 effect 开始时调用 setHtmlContent(\"\") 清空 iframe 内容，当依赖变化（如 userHeaders 变化）时会导致 iframe 短暂空白和闪烁，影响体验。",
+        "evidence": "effect 内 `setHtmlContent(\"\");` 在 fetch 之前调用。",
+        "severity": "低",
+        "confidence": "中",
+        "cause": "为避免显示旧内容而直接清空，未保留加载状态。",
+        "fix": "移除 setHtmlContent(\"\")，或改为设置加载状态并在新内容就绪后替换；可仅在 resourceUrl 变化时清空，userHeaders 变化时保留内容并后台更新。",
+        "engine": "host",
+        "sample_id": "jenreh_appkit_48-0c634d30"
+      },
+      {
+        "loc": "components/appkit-assistant/src/appkit_assistant/components/mcp_app_bridge.jsx:430",
+        "desc": "ui/download-file 处理中，若无有效 resource 仍调用 respondToIframe 返回成功，可能让视图误以为下载已触发。",
+        "evidence": "代码中 `if (resource) { ... }` 之后无条件 `respondToIframe(iframe, data.id, {});`。",
+        "severity": "低",
+        "confidence": "中",
+        "cause": "未对缺失 resource 的情况返回错误。",
+        "fix": "当 resource 不存在时返回错误响应，如 `respondErrorToIframe(iframe, data.id, -32602, \"Missing resource\");`。",
+        "engine": "host",
+        "sample_id": "jenreh_appkit_48-0c634d30"
+      },
+      {
+        "loc": "components/appkit-assistant/src/appkit_assistant/components/mcp_app_bridge.jsx:250",
+        "desc": "定义了 toolInputInitialSentRef 和 toolResultInitialSentRef 并在 initialized 分支中设置为 true，但从未读取，属于死代码。",
+        "evidence": "`const toolInputInitialSentRef = useRef(false);` 和 `const toolResultInitialSentRef = useRef(false);`，后续仅赋值 `toolInputInitialSentRef.current = true;`、`toolResultInitialSentRef.current = true;`，无其他引用。",
+        "severity": "低",
+        "confidence": "高",
+        "cause": "可能为未来功能预留或重构遗留。",
+        "fix": "移除这两个 ref，或使用它们防止重复发送 tool-input/tool-result。",
+        "engine": "host",
+        "sample_id": "jenreh_appkit_48-0c634d30"
+      },
+      {
+        "loc": "components/appkit-assistant/src/appkit_assistant/components/mcp_app_bridge.jsx:170",
+        "desc": "decodeBase64Blob 在 atob 失败时返回 [blob]（原始 base64 字符串），导致下载文件内容是未解码的 base64 文本而非二进制数据。",
+        "evidence": "`catch { return [blob]; }`",
+        "severity": "低",
+        "confidence": "中",
+        "cause": "作为 fallback 但可能不是预期行为。",
+        "fix": "失败时返回错误或空数组并通知视图；或使用更健壮的解码方式。",
+        "engine": "host",
+        "sample_id": "jenreh_appkit_48-0c634d30"
+      }
+    ],
+    "kutanti_litmusai_67-48e73983": [
+      {
+        "loc": "blog/devto_post.md:37",
+        "desc": "正文与标题中的数据结论和表格自相矛盾：文中称“Claude Opus 4 每个正确答案的成本比 GPT-4.1 高 14 倍”，但表格数据为 $0.0085 vs $0.0034，仅约 2.5 倍，14 倍无法由任何一行数据推导。",
+        "evidence": "正文: \"Claude Opus 4 costs 14x more per correct answer than GPT-4.1\"；表格: GPT-4.1 $0.0034，Opus $0.0085（比值≈2.5）；总成本 $0.017 vs $0.043 亦≈2.5。",
+        "severity": "中",
+        "confidence": "高",
+        "cause": "写作时把相对倍数写错，未用实际表格数字核算。",
+        "fix": "将 14x 改为约 2.5x，或删除该倍数说法，确保正文引用与表格一致。",
+        "engine": "host",
+        "sample_id": "kutanti_litmusai_67-48e73983"
+      },
+      {
+        "loc": "blog/devto_post.md:2",
+        "desc": "标题“最贵的一个得分最低”与表格不符：按单次调用最贵的是 GPT-4.1（$0.017），但它通过率 100% 最高；按总成本最高的是 Opus（$0.043），其 83% 也不是最低（Gemini 50% 最低）。标题结论与数据矛盾。",
+        "evidence": "Title: \"The Most Expensive One Scored the Lowest\"；表格：GPT-4.1 成本 $0.017、100%；Opus $0.043、83%；Gemini $0.001、50%。",
+        "severity": "中",
+        "confidence": "中",
+        "cause": "标题为吸引眼球，未与实际指标口径（单次成本 vs 每正确成本 vs 总成本）对齐。",
+        "fix": "调整标题或统一口径；如保留 Opus 叙事，应明确以“每正确成本/总成本”为口径并核对名次。",
+        "engine": "host",
+        "sample_id": "kutanti_litmusai_67-48e73983"
+      },
+      {
+        "loc": "blog/devto_post.md:168",
+        "desc": "安装命令与导入模块名不一致：文档写 `pip install litmuseval`，但后续全部 `import litmusai` / `from litmusai import ...`。若 PyPI 包名确为 litmuseval 则可，但读者按包名推测模块名会失败，存在误导。",
+        "evidence": "\"pip install litmuseval\" 之后紧跟 \"import litmusai\" 与 \"from litmusai import Agent, evaluate, TestSuite, TestCase, Numeric\"。",
+        "severity": "低",
+        "confidence": "中",
+        "cause": "PyPI 分发名与导入名不同，文档未说明二者区别。",
+        "fix": "在安装示例处注明“包名 litmuseval，导入名 litmusai”，或统一命名。",
+        "engine": "host",
+        "sample_id": "kutanti_litmusai_67-48e73983"
+      },
+      {
+        "loc": "blog/devto_post.md:110",
+        "desc": "示例代码中的 api_key 赋值被截断/占位（`api_key=<redacted>`），发布后为不可运行代码，读者复制即报语法错误。",
+        "evidence": "\"agent = Agent.from_openai_chat(model=\\\"gpt-4.1\\\", api_key=<redacted>\" 及 \"litmusai.configure(api_key=<redacted>\"——缺少右括号与字符串值。",
+        "severity": "中",
+        "confidence": "低",
+        "cause": "可能为脱敏时误删真实值，导致括号/语法不完整。",
+        "fix": "改为可运行占位，如 `api_key=os.environ[\"OPENAI_API_KEY\"]` 并补齐括号。",
+        "engine": "host",
+        "sample_id": "kutanti_litmusai_67-48e73983"
+      },
+      {
+        "loc": "src/litmusai/scoring/__init__.py:260",
+        "desc": "completeness 维度用输出长度启发式计算：`min(1.0, len(output.strip())/50)`，任何超过 50 字符的回复都直接得 1.0，与“完整性（是否覆盖所有要求）”语义不符，会系统性高估该维度并污染 overall。",
+        "evidence": "\"completeness = min(1.0, len(output.strip()) / 50)\" ... \"details['completeness'] = f'{len(output)} chars'\"。",
+        "severity": "中",
+        "confidence": "中",
+        "cause": "以字符数近似“完整性”，缺乏语义/断言依据。",
+        "fix": "基于断言（如覆盖项、必含要点）或 LLM/语义判断计算完整性；若仅作粗略占位，应标注并降低其在 overall 中的权重或从默认权重移除。",
+        "engine": "host",
+        "sample_id": "kutanti_litmusai_67-48e73983"
+      },
+      {
+        "loc": "blog/devto_post.md:112",
+        "desc": "示例先只 `from litmusai import Numeric, Contains, JsonValid, All`，随后却使用未导入的 `JsonSchema`、`Semantic`、`LLMGrade`，代码片段不自洽。",
+        "evidence": "\"from litmusai import Numeric, Contains, JsonValid, All\" 之后使用 \"JsonSchema(...)\"、\"Semantic(...)\"、\"LLMGrade(...)\"。",
+        "severity": "低",
+        "confidence": "中",
+        "cause": "示例导入列表未同步更新。",
+        "fix": "补充导入：`from litmusai import JsonSchema, Semantic, LLMGrade`。",
+        "engine": "host",
+        "sample_id": "kutanti_litmusai_67-48e73983"
+      },
+      {
+        "loc": "src/litmusai/ci/__init__.py:530",
+        "desc": "`format_table` 在 show_dimensions=True 时从 `data` 读取每条结果的 `dimensions` 及顶层 `data[\"dimensions\"]` 汇总；但 `run_evaluation` 中传入的 `data` 若并非由 `results_to_dict` 构造（或未包含 dimensions 键），则维度列会静默显示 0.00、汇总行也不出现，用户误以为各项维度均为 0。",
+        "evidence": "`format_table(data, show_dimensions=show_dimensions)`；函数内 `dims = r.get(\"dimensions\", {})` 后 `f\"{dims.get('correctness', 0):.2f}\"`，缺失时回落为 0。",
+        "severity": "低",
+        "confidence": "低",
+        "cause": "维度展示依赖 data 的来源包含 dimensions，但未做存在性校验或显式告警。",
+        "fix": "确认 run_evaluation 的 data 由 results_to_dict 生成并含 dimensions；或在 format_table 中检测缺失并提示“无维度数据”，避免展示 0.00 造成误读。",
+        "engine": "host",
+        "sample_id": "kutanti_litmusai_67-48e73983"
+      }
+    ],
+    "melroyanthony_healthstream-rag_34-a1d2b3e0": [
+      {
+        "loc": "solution/docs/architecture/openapi.yaml:38",
+        "desc": "healthCheck 新增 security: bearerAuth，但其 description 明确说明本地开发无需鉴权，机器可读的安全要求与文字描述互相矛盾，会生成的客户端/健康探针强制携带 token。",
+        "evidence": "新增 `security:\\n  - bearerAuth: []` 与同段 `Unauthenticated in local dev.` 冲突；健康检查通常被 ALB/k8s probe 匿名调用。",
+        "severity": "中",
+        "confidence": "中",
+        "cause": "为体现生产环境 API Gateway $default 鉴权，把全局约束下推到单个健康检查端点，未区分环境。",
+        "fix": "healthCheck 移除 security（或改为 `security: - {}` 表示可选），仅在 description 中说明生产由网关鉴权；若确需标记，补充 401 响应并说明探针例外。",
+        "engine": "host",
+        "sample_id": "melroyanthony_healthstream-rag_34-a1d2b3e0"
+      },
+      {
+        "loc": "solution/docs/architecture/openapi.yaml:224",
+        "desc": "新增的 /api/v1/ingest/source 声明了 bearerAuth，但只定义 200/400，未定义 401/403（也未定义 422/500），与既有端点统一返回 ErrorResponse 的风格不一致。",
+        "evidence": "该 path 的 responses 仅含 \"200\" 与 \"400\"，而同文件其他端点通过 ErrorResponse 覆盖错误码；/api/v1/loaders 更是只有 200，连 4xx 都没有。",
+        "severity": "中",
+        "confidence": "高",
+        "cause": "新端点按最小示例编写，未对齐已有错误响应约定。",
+        "fix": "为两个新端点补齐 401/403（鉴权失败）与 422（参数校验失败）响应，统一引用 #/components/schemas/ErrorResponse。",
+        "engine": "host",
+        "sample_id": "melroyanthony_healthstream-rag_34-a1d2b3e0"
+      },
+      {
+        "loc": "solution/docs/architecture/openapi.yaml:221",
+        "desc": "/api/v1/ingest/source 的 requestBody 使用 `type: object, additionalProperties: true` 这种无约束 schema，与 README 宣称的「8 endpoints, full schemas」不符，源数据格式完全未被描述。",
+        "evidence": "requestBody schema 仅有 type/additionalProperties/description，无 per-source 变体说明、无 example、无必填字段。",
+        "severity": "低",
+        "confidence": "中",
+        "cause": "源数据格式依赖 source_type，未使用 oneOf/discriminator 或示例建模。",
+        "fix": "按 source_type 用 oneOf 描述 healthkit/fhir/ehr 三种载荷，或至少提供各类型 example 并说明校验行为。",
+        "engine": "host",
+        "sample_id": "melroyanthony_healthstream-rag_34-a1d2b3e0"
+      },
+      {
+        "loc": "solution/README.md:282",
+        "desc": "测试覆盖清单仍为原 8 类，未包含本 PR 新增端点所依赖的 loaders / ingest-from-source 能力，与「35 unit tests」及新端点叙述不同步。",
+        "evidence": "更新后文案为「**35 unit tests**: Health, query, ingest, collections, vector DB, patient isolation, PHI redaction, guardrails」，无 loaders 相关项；openapi 却新增 /api/v1/loaders 与 /ingest/source。",
+        "severity": "低",
+        "confidence": "中",
+        "cause": "只机械替换了数字，没有同步更新覆盖范围描述。",
+        "fix": "在覆盖清单中加入 loaders / source ingestion 一项，或确认新端点无对应单测并在描述中说明。",
+        "engine": "host",
+        "sample_id": "melroyanthony_healthstream-rag_34-a1d2b3e0"
+      },
+      {
+        "loc": "README.md:206",
+        "desc": "文档将单测总数由 34 改为 35，但本 PR 只含文档变更，diff 中不存在新增测试；且同时新增 2 个端点却只 +1 个测试，数字无法从材料自证。",
+        "evidence": "diff 仅涉及 README.md、solution/README.md、CHANGELOG.md、moscow.md、openapi.yaml、ADR-007，无 tests/ 目录改动；README.md:117、README.md:206 等处把 34 改成 35。",
+        "severity": "中",
+        "confidence": "中",
+        "cause": "「final docs audit」在测试新增提交之外单独提交，导致计数缺乏同 PR 证据，存在真实测试数与文档再次漂移的风险。",
+        "fix": "在 PR 描述中给出 `uv run pytest tests/ -q` 的实际计数输出（或 CI 结果）作为证据；若计数由前序 PR 引入，注明来源提交。",
+        "engine": "host",
+        "sample_id": "melroyanthony_healthstream-rag_34-a1d2b3e0"
+      },
+      {
+        "loc": "solution/CHANGELOG.md:135",
+        "desc": "直接修改已发布版本的测试条目（34 → 35），篡改历史发布记录；按惯例历史版本应保持快照，修正应记入新的 Unreleased/Fixed 条目。",
+        "evidence": "在既有 release 列表中把「- 34 unit tests with full HIPAA control verification」改为「- 35 ...」，该段落描述的是过去版本包含的内容。",
+        "severity": "低",
+        "confidence": "中",
+        "cause": "为统一数字而回填历史 changelog。",
+        "fix": "保留历史条目原数字，在 Unreleased/Fixed 下新增「Docs: correct test count to 35, OpenAPI endpoint count to 8」的变更记录。",
+        "engine": "host",
+        "sample_id": "melroyanthony_healthstream-rag_34-a1d2b3e0"
+      },
+      {
+        "loc": "solution/docs/decisions/ADR-007-lambda-inference-optimisation.md:27",
+        "desc": "ADR-007 仍称「OpenAPI spec auto-generated」，而本 PR 手工编辑 openapi.yaml 新增两个端点，说明文档与实现生成方式存在冲突/漂移风险。",
+        "evidence": "ADR 正文保留「OpenAPI spec auto-generated」作为保留 FastAPI 的理由；同时 openapi.yaml 被人工插入 /api/v1/ingest/source 与 /api/v1/loaders。",
+        "severity": "低",
+        "confidence": "低",
+        "cause": "手工维护已生成产物，缺少「生成 vs 手改」的边界说明。",
+        "fix": "确认 openapi.yaml 是生成产物还是手写；若为生成，改为从 FastAPI 重新导出并加 CI 校验（生成结果与提交文件一致）；若为手写，更新 ADR 措辞。",
+        "engine": "host",
+        "sample_id": "melroyanthony_healthstream-rag_34-a1d2b3e0"
+      }
+    ],
+    "pacnpal_callis_3-27a4c218": [
+      {
+        "loc": "api/core.py:190",
+        "desc": "refresh_jwt 直接调用 jwt.decode 重新签名，绕过了 decode_jwt 中对 SESSION_IDLE_TIMEOUT 的空闲超时校验，使已空闲超时的 token 仍可被续签。",
+        "evidence": "refresh_jwt 内：payload = jwt.decode(token, ...); payload[\"last_activity\"] = now; return jwt.encode(...)；而只有 decode_jwt 中有 if idle > settings.SESSION_IDLE_TIMEOUT: return None 的判断。",
+        "severity": "中",
+        "confidence": "中",
+        "cause": "续签路径未复用空闲超时逻辑。",
+        "fix": "续签前复用 decode_jwt（或显式校验 last_activity 与当前时间差），空闲超时则拒绝续签并返回失败。",
+        "engine": "host",
+        "sample_id": "pacnpal_callis_3-27a4c218"
+      },
+      {
+        "loc": "api/core.py:151",
+        "desc": "限流器使用 get_remote_address 作为 key，在 README 所述的 Nginx/Caddy/Traefik 反向代理部署（Mode B）下，request.client.host 恒为代理地址，限流退化为全局共享计数，无法按真实客户端隔离/封禁。",
+        "evidence": "limiter = Limiter(key_func=get_remote_address)；README Mode B 明确通过 reverse_proxy/proxy_pass 转发到 8080，未提及可信 X-Forwarded-For 处理。",
+        "severity": "中",
+        "confidence": "中",
+        "cause": "限流键取值未考虑反向代理场景。",
+        "fix": "在可信反代下基于 X-Forwarded-For 最左有效地址做 key_func，或配置 ProxyFix 并仅信任已知代理源。",
+        "engine": "host",
+        "sample_id": "pacnpal_callis_3-27a4c218"
+      },
+      {
+        "loc": ".env.example:65",
+        "desc": "OIDC 配置段与 README 环境变量表把 AUTH_MODE 描述为支持 oidc，但代码注释明确标注 OIDC 未实现，前后矛盾会误导用户配置。",
+        "evidence": ".env.example 同时存在“AUTH_MODE=local (OIDC not yet implemented)”与“OIDC (only if AUTH_MODE=oidc)”及 OIDC_ISSUER/CLIENT_ID/CLIENT_SECRET 项；README 表格 AUTH_MODE 描述为“local or oidc”。",
+        "severity": "低",
+        "confidence": "中",
+        "cause": "文档与实现不同步。",
+        "fix": "删除未实现的 OIDC 文档/示例，或明确标注“尚未支持”，避免误导。",
+        "engine": "host",
+        "sample_id": "pacnpal_callis_3-27a4c218"
+      },
+      {
+        "loc": ".github/workflows/release.yml:58",
+        "desc": "所有 release 事件都无条件打 latest 标签，一旦发布 prerelease 也会覆盖 latest，导致 latest 指向预发布镜像。",
+        "evidence": "tags 中使用 type=raw,value=latest，未按 prerelease 或 released 类型做条件区分。",
+        "severity": "低",
+        "confidence": "中",
+        "cause": "未区分正式版与预发布版。",
+        "fix": "仅对正式发布打 latest（缩小触发类型或改用 semver/条件标签），预发布使用独立标签。",
+        "engine": "host",
+        "sample_id": "pacnpal_callis_3-27a4c218"
+      },
+      {
+        "loc": "api/core.py:58",
+        "desc": "WEB_PORT 出现在 .env.example 与 README 表中，但 Settings 只解析 SSH_PORT，README 的最小 compose 又硬编码 8080:8080，该环境变量实际不生效。",
+        "evidence": "Settings 中仅有 SSH_PORT: int = 2222 与 LOG_LEVEL 等，未见 WEB_PORT；.env.example 有 WEB_PORT=8080；README 最小 compose 为 ports: - \"8080:8080\"。",
+        "severity": "低",
+        "confidence": "低",
+        "cause": "配置项未落地到读取或编排处。",
+        "fix": "在 docker-compose 中使用 ${WEB_PORT}:8080，或从文档/示例中移除该变量。",
+        "engine": "host",
+        "sample_id": "pacnpal_callis_3-27a4c218"
+      },
+      {
+        "loc": "api/core.py:81",
+        "desc": "DEV_MODE 开启时 echo=True 会把所有 SQL 及绑定参数写入日志，可能包含 TOTP 密文、口令哈希等敏感数据。",
+        "evidence": "create_async_engine(settings.DATABASE_URL, echo=settings.DEV_MODE)。",
+        "severity": "低",
+        "confidence": "中",
+        "cause": "调试日志未做脱敏处理。",
+        "fix": "避免对敏感表开启全量 SQL 日志，或在使用 echo 时对敏感列脱敏，并默认保持 DEV_MODE=false。",
+        "engine": "host",
+        "sample_id": "pacnpal_callis_3-27a4c218"
+      },
+      {
+        "loc": "README.md:1",
+        "desc": "PR 标题为“Add SSH config generator to user profile page”，但可见 diff 混入 .env.example、release.yml、Dockerfile、README 及整个 core.py 脚手架，未见与标题对应的 SSH config 生成器实现，且 core.py 在 _check_rsa_key_size 处截断，无法完整评审。",
+        "evidence": "diff 覆盖基础设施/CI/文档与 api/core.py 全文，SR 标题所述生成器相关代码未出现；core.py 结尾停在“then use actual bit leng”。",
+        "severity": "低",
+        "confidence": "中",
+        "cause": "变更范围过大、功能与基础设施混杂，材料不完整。",
+        "fix": "将 SSH config 生成器功能与基础设施/文档变更拆分为独立 PR，并完整提供相关 diff 以便逐行评审。",
+        "engine": "host",
+        "sample_id": "pacnpal_callis_3-27a4c218"
+      }
+    ],
+    "resplab_leap_48-fced0644": [
+      {
+        "loc": "docs/model/model-birth.rst:134",
+        "desc": "province列描述中示例包含CA = Canada，但CA不是省份或地区ID，而是国家代码，描述不准确。",
+        "evidence": "文档文本：'the 2-letter province or territory ID (e.g., BC = British Columbia, AB = Alberta, CA = Canada)'",
+        "severity": "低",
+        "confidence": "中",
+        "cause": "作者可能想表示加拿大整体，但将其归类为省份/地区ID引起混淆。",
+        "fix": "将描述改为'province, territory, or country ID'，或明确说明CA代表加拿大整体。",
+        "engine": "host",
+        "sample_id": "resplab_leap_48-fced0644"
+      },
+      {
+        "loc": "requirements-data-generation.txt:4",
+        "desc": "文件末尾缺少换行符，可能导致某些工具处理异常。",
+        "evidence": "diff显示修改后的文件最后一行后没有换行符（\\ No newline at end of file）。",
+        "severity": "低",
+        "confidence": "高",
+        "cause": "编辑时可能意外删除了末尾换行符。",
+        "fix": "在文件末尾添加换行符。",
+        "engine": "host",
+        "sample_id": "resplab_leap_48-fced0644"
+      },
+      {
+        "loc": ".github/workflows/tests_workflow.yml:18",
+        "desc": "添加的matrix策略仅包含一个Python版本，没有实际作用，反而增加配置复杂度。",
+        "evidence": "diff中添加了strategy.matrix.python-version: ['3.10']，但只有一个值。",
+        "severity": "低",
+        "confidence": "高",
+        "cause": "可能为未来扩展预留，但当前冗余。",
+        "fix": "移除matrix，直接使用固定版本，或添加多个版本以发挥matrix作用。",
+        "engine": "host",
+        "sample_id": "resplab_leap_48-fced0644"
+      }
+    ],
+    "shartma2_TTP_v2_33-e249f90f": [
+      {
+        "loc": "backend/modules/export/main.py:46",
+        "desc": "用 `source_job_content.get(\"result\", {}).get(\"response\")` 解包 result，存在两处问题：result 键存在但值为 None 时（默认值 {} 不生效）直接 AttributeError；旧格式 job（result 为裸 PASSModel/字符串）取到 None 后没有任何校验就传给 _to_txt_bytes/_to_json_bytes/_to_owl_bytes，导出会静默产出空文件。",
+        "evidence": "-    model = source_job_content.get(\"result\", None)\n+    result = source_job_content.get(\"result\", {}).get(\"response\")",
+        "severity": "中",
+        "confidence": "中",
+        "cause": "result 契约从裸值改为 {response: ...}，但取值处只做了“取不到就 None”的处理，缺少对 source result 为空/为旧格式的显式校验与兼容回退。",
+        "fix": "先取 raw = source_job_content.get(\"result\")，判空并兼容旧格式（如 isinstance(raw, dict) 且含 response 才解包），解包后若为 None 直接抛明确的 InvalidPASSModelException/MissingParameterException，而不是继续走序列化。",
+        "engine": "host",
+        "sample_id": "shartma2_TTP_v2_33-e249f90f"
+      },
+      {
+        "loc": "backend/modules/refine/main.py:43",
+        "desc": "同一套 `.get(\"result\", {}).get(\"response\")` 写法：当 result 为 None 时先抛 AttributeError，紧随其后的 `if pass_model is None: raise InvalidPASSModelException(...)` 友好错误分支永远走不到，用户拿到的是无上下文的异常。",
+        "evidence": "-    pass_model = source_job_content.get(\"result\", None)\n+    pass_model = source_job_content.get(\"result\", {}).get(\"response\")\n     if pass_model is None:\n         logger.error(\"Source job has no PASS model response in 'result.response'.\"...",
+        "severity": "中",
+        "confidence": "中",
+        "cause": "用 {} 作为默认值无法覆盖“key 存在但值为 None”，与后续 None 校验逻辑顺序不匹配。",
+        "fix": "改为 `raw = source_job_content.get(\"result\") or {}`，再 `pass_model = raw.get(\"response\") if isinstance(raw, dict) else None`，保证 None 校验生效。",
+        "engine": "host",
+        "sample_id": "shartma2_TTP_v2_33-e249f90f"
+      },
+      {
+        "loc": "backend/modules/export/main.py:76",
+        "desc": "同一函数内局部变量 `result` 先表示源 job 的 response，后面又被导出文件字典（fileName/contentType/dataBase64）覆盖，`return {\"response\": result}` 的实际语义完全取决于赋值顺序，后续任何重构都容易返回错误内容（把源模型当导出结果或反之）。",
+        "evidence": "+    return {\"response\": result}",
+        "severity": "低",
+        "confidence": "高",
+        "cause": "把 model 重命名成 result 时未做命名隔离，与既有的导出结果变量重名，形成变量遮蔽。",
+        "fix": "源数据命名为 source_result/pass_model，导出产物命名为 export_result，返回 `{\"response\": export_result}`，避免同名遮蔽。",
+        "engine": "host",
+        "sample_id": "shartma2_TTP_v2_33-e249f90f"
+      },
+      {
+        "loc": "frontend/app/modules/ExportModuleCard.tsx:74",
+        "desc": "`(exportJob.result as any)?.response ?? exportJob.result` 同时去掉了原有可选链（由 `exportJob?.result` 变为 `exportJob.result`）并用 `any` 绕过类型；一旦 exportJob 为空会抛 TypeError，且 `??` 回退把后端契约不确定掩盖成静默兼容，后续难以发现契约不一致。",
+        "evidence": "-    const r = (exportJob?.result) as ExportJobResult | undefined;\n+    const r = ((exportJob.result as any)?.response ?? exportJob.result) as ExportJobResult | undefined;",
+        "severity": "中",
+        "confidence": "中",
+        "cause": "为适配 result 包装成 {response: ...} 的新契约，在前端临时打补丁，牺牲了空安全和类型安全。",
+        "fix": "在 types.ts 中显式定义 `{ response: ExportJobResult }` 与旧格式的联合类型并做类型收窄，保留 `exportJob?.result` 的可选链；后端契约稳定后可删除 fallback。",
+        "engine": "host",
+        "sample_id": "shartma2_TTP_v2_33-e249f90f"
+      },
+      {
+        "loc": "backend/modules/pipeline/main.py:50",
+        "desc": "pipeline/cot/refine/export 的返回值统一从裸值改成 `{\"response\": ...}`，属于对外契约的破坏性变更，但本 PR 没有数据迁移或服务端兼容层：此前已完成/入队的 job（result 为裸模型或字符串）以及未同步更新的前端消费方都会读到错误结构。",
+        "evidence": "-    return response\n+    return {\"response\": response}\n...\n-        return result\n+        return {\"response\": response.choices[0].message.content}\n...\n+    return {\"response\": pass_model}",
+        "severity": "中",
+        "confidence": "中",
+        "cause": "revert 只改写了写入方，没有处理存量数据与全部读取方，兼容性仅靠 ExportModuleCard 里的单点 fallback。",
+        "fix": "在 registry/任务层做一次 result 结构归一化（裸值自动包装为 {response: ...}），或在读取处统一走一个 get_response(result) 辅助函数，并确认 ResultDisplayCard/RefineModuleCard 等消费方已同步。",
+        "engine": "host",
+        "sample_id": "shartma2_TTP_v2_33-e249f90f"
+      },
+      {
+        "loc": "backend/poetry.lock:1",
+        "desc": "lock 文件头从 Poetry 2.1.3 变为 2.3.2，并夹带了与本次 revert 无关的变更（如 cffi extra `>=2.0.0b` → `>=2.0.0b0`、content-hash 整体变化），说明锁文件由不同版本 Poetry 重新生成，容易造成 CI 与本地解析不一致以及后续无谓的 lock churn。",
+        "evidence": "-# This file is automatically @generated by Poetry 2.1.3 and should not be changed by hand.\n+# This file is automatically @generated by Poetry 2.3.2 and should not be changed by hand.\n...\n-cffi = [... \"cffi (>=2.0.0b) ; ...python_version >= \\\"3.14\\\"\"]\n+cffi = [... \"cffi (>=2.0.0b0) ; ...python_version >= \\\"3.14\\\"\"]",
+        "severity": "低",
+        "confidence": "中",
+        "cause": "依赖删除后用本地较新版本的 Poetry 重新 lock，未使用项目/CI 固定的 Poetry 版本。",
+        "fix": "统一 Poetry 版本（Dockerfile/CI 与本地）后重新生成 lock，或在 PR 说明中显式确认该版本升级与 cffi 变更是有意为之，保证 content-hash 与 pyproject.toml 一致。",
+        "engine": "host",
+        "sample_id": "shartma2_TTP_v2_33-e249f90f"
+      },
+      {
+        "loc": "backend/app/registry/modules.py:16",
+        "desc": "删除 rendering 模块注册、删除后端 rendering/pypdf/graphviz 与前端 RenderingModuleCard 后，本 PR 没有新增或修改任何测试，也没有迁移/清理说明；若仍有队列中或历史 module=\"rendering\" 的 job，运行时会在 registry 查表处直接 KeyError，且无回归测试能发现。",
+        "evidence": "-from modules.rendering.main import run as run_rendering\n...\n-    \"refine\": run_refine,\n-    \"rendering\": run_rendering",
+        "severity": "低",
+        "confidence": "中",
+        "cause": "revert 涉及跨前后端模块下线与返回契约变更，但缺少测试与存量任务处理的配套改动。",
+        "fix": "补充/更新 registry 与各模块 result 契约的单测（含旧格式 result 的兼容用例），并在任务入口对未知 module 返回明确的 UnsupportedModule 错误而非 KeyError。",
+        "engine": "host",
+        "sample_id": "shartma2_TTP_v2_33-e249f90f"
+      }
+    ]
+  },
+  "reviewer": "host",
+  "errors": [
+    "host 响应不可解析（记零 findings）: AA-Factory_aafactory-prototype_17-a1978cb7"
+  ]
+}

@@ -2169,3 +2169,10 @@
 - ruff_adapter.py 11 函数 + libcst_adapter.py 19 函数 + repo_map.py 31 函数 = 61 函数注解（行为中性）；累计 **88 函数**（provider 14 + astgrep 13 + ruff 11 + libcst 19 + repo_map 31）。
 - 全部经编译 + 引擎面/agent 面/门禁面 136 测全绿（行为级反向验证=零回归）。
 - **full 双跑 342.36/306.84 秒**（`logs/suite-r248-run1/2.log`，895 passed + 2 skip ×2 双绿）。台账 277 / open 10 / closed 243 / archived 24。
+### 5.212 round-249（v2.111.0）：宿主臂实证突破——DeepSeek V4.1 flash ReviewBench 评测
+- **P0-1 闭环**：DeepSeek 官方端点（api.deepseek.com）+ V4.1 flash 模型 → ReviewBench 12 样本 → **recall 0.8182 / precision 0.8182**（远超 0.65 地板）。
+- D-053 口径翻正：宿主评审臂从 **unavailable**（n=1000 recall=0）→ **available**（n=12 recall=0.82，DeepSeek flash）；README + PROGRESS 双仓口径行同步翻正。
+- 首跑 0 findings 根因=max_chars 8000 截断过窄（diff 被裁到模型看不见有效内容）；修法=--max-chars 30000 重跑→11/12 样本产出 68 findings。
+- 1/12 样本不可解析（AA-Factory）如实记零；68 findings 中 9 样本有 golden 命中（grounded）。
+- API key 仅走环境变量，不入仓不入日志（硬约束 5）。
+- **full 双跑 286.95/282.35 秒**（`logs/suite-r249-run1/2.log`，895 passed + 2 skip ×2 双绿）。台账 277 / open 10 / closed 243 / archived 24。
