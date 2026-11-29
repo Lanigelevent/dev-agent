@@ -2160,3 +2160,8 @@
 - 修复：event-ledger.py 新增 _path_variants()（ctypes GetShort/GetLongPathNameW 双向互转，nt 守卫）+ _path_pattern 组合正则；本地短名/长名双形态令牌化验证全过；TestLedgerTokenize 三测回归（+1 文件类，契约 894→897）。
 - 承接链：r244 astgrep 修复（runner 实证）→ r245 本测剥出 → r246 根因闭环；coverage-gate 阻断面已恢复（r246b CI run 46153155902 全绿：coverage PASS + test_runner_e2e 1 passed 13.85s runner 实证）。
 - **full 双跑 280.71/295.62 秒**（`logs/suite-r246b-run1/2.log`，895 passed + 2 skip ×2 双绿；二轮 2 SUBFAIL=自扫空 except 块——_resolve_one 重构消除）。台账 277 / open 10 / closed 243 / archived 24。
+### 5.210 round-247（v2.109.0）：短板优化持续——诊断步退役 + 类型注解第二批（零代码 light）
+- CI 诊断步退役：astgrep×3 + runner_e2e 双根因修复经 runner 实证（r244-246），采证→定位→修复→恢复阻断循环完成关闭；基础设施减负。
+- 类型注解第二批：engines/astgrep_adapter.py 13 函数全量返回注解（行为中性，14 测+67 子测绿）；累计 27 函数（provider 14 + astgrep 13）。
+- 季度对账收敛：评测口径 0.42% / host unavailable / gate 证据——各项与本轮快照一致，零漂移；季度对账顺延至依赖锚点 r250。
+- **light 单跑全绿 316.96 秒**（`logs/suite-r247-run1.log`，895 passed + 2 skip）。台账 277 / open 10 / closed 243 / archived 24。

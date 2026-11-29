@@ -1,0 +1,10 @@
+{
+  "events": [
+    {
+      "category": "confirmation",
+      "description": "短板优化持续：①CI 诊断步退役（astgrep×3 + runner_e2e 双根因修复经 runner 实证后基础设施减负——采证→定位→修复→恢复阻断循环完成关闭）；②类型注解第二批：engines/astgrep_adapter.py 13 函数全量（累计 27 函数：provider 14 + astgrep 13）；③季度对账顺延条目收敛至依赖锚点 r244",
+      "source": "round-247 短板优化持续",
+      "type": "confirmation"
+    }
+  ]
+}

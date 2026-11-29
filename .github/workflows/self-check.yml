@@ -79,12 +79,6 @@ jobs:
         continue-on-error: true
         if: matrix.os == 'windows-latest' && matrix.python-version == '3.12'
         run: python skills/self-iteration/scripts/coverage-gate.py check --root .
-      - name: CI 环境敏感测诊断（r244/r245：astgrep×3 已修；test_runner_e2e 排队采证）
-        if: matrix.os == 'windows-latest' && matrix.python-version == '3.12'
-        continue-on-error: true
-        run: |
-          python -m pytest tests/test_scripts_engines.py -k "problem" --tb=long -q
-          python -m pytest tests/test_scripts_selfiter.py::TestOptimizations::test_runner_e2e --tb=long -q
       - name: 凭据形态扫描
         run: python skills/self-iteration/scripts/secret-scan.py --root .
       - name: 依赖许可证清单校验

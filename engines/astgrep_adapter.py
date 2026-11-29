@@ -319,7 +319,7 @@ LANG_EXT = {
 }
 
 # 文件后缀→语言推断
-def _infer_lang(path):
+def _infer_lang(path: str) -> str:
     ext = Path(path).suffix.lower()
     for lang, exts in LANG_EXT.items():
         if ext in exts:
@@ -327,14 +327,14 @@ def _infer_lang(path):
     return None
 
 
-def _emit(obj):
+def _emit(obj: dict) -> None:
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8")
     print(json.dumps(obj, ensure_ascii=False, indent=2))
 
 
-def _venv_python():
+def _venv_python() -> str:
     """项目 .venv 解释器路径（ast-grep-py 装在 .venv）。"""
     for cand in (ROOT / ".venv" / "Scripts" / "python.exe",
                  ROOT / ".venv" / "bin" / "python",
@@ -344,7 +344,7 @@ def _venv_python():
     return sys.executable
 
 
-def _astgrep_available():
+def _astgrep_available() -> bool:
     """检查 ast-grep-py 是否在 .venv 中可用。"""
     code = "import ast_grep_py; print(ast_grep_py.__version__ if hasattr(ast_grep_py, '__version__') else 'ok')"
     try:
@@ -423,7 +423,8 @@ print(json.dumps({"fixed": fixed}, ensure_ascii=False))
 _VERSION_SCRIPT = "import ast_grep_py; print(getattr(ast_grep_py, '__version__', 'unknown'))"
 
 
-def _run_astgrep(script, source, lang, rules, timeout=30):
+def _run_astgrep(script: str, source: str, lang: str,
+                 rules: list, timeout: int = 30) -> tuple[int, list | None, str]:
     """以 .venv Python 运行 ast-grep-py 脚本，返回 (rc, data, err)。
 
     round-151：source 与 rules 经临时 payload 文件传递——此前走 argv，
@@ -460,7 +461,7 @@ def _run_astgrep(script, source, lang, rules, timeout=30):
     return p.returncode, data, p.stderr
 
 
-def _finding(item, repo_rel):
+def _finding(item: dict, repo_rel: str | None) -> dict:
     return {
         "rule_id": item["rule_id"],
         "severity": item.get("severity", "低"),
@@ -472,7 +473,7 @@ def _finding(item, repo_rel):
     }
 
 
-def cmd_scan(argv):
+def cmd_scan(argv: argparse.Namespace) -> int:
     target = Path(argv.file)
     if not target.is_file():
         _emit({"ok": False, "error": "文件不存在: %s" % target})
@@ -500,7 +501,7 @@ def cmd_scan(argv):
     return 0
 
 
-def cmd_fix_dry(argv):
+def cmd_fix_dry(argv: argparse.Namespace) -> int:
     repo = Path(argv.repo).resolve()
     rel = Path(argv.rel).as_posix()
     src = repo / rel
@@ -547,7 +548,7 @@ def cmd_fix_dry(argv):
     return 0
 
 
-def cmd_matrix(argv):
+def cmd_matrix(argv: argparse.Namespace) -> int:
     if not _astgrep_available():
         _emit({"ok": False, "error": "ast-grep-py 不可用"})
         return 1
@@ -593,7 +594,7 @@ def cmd_matrix(argv):
     return 0
 
 
-def cmd_clean_fp(argv):
+def cmd_clean_fp(argv: argparse.Namespace) -> int:
     corpus = Path(argv.corpus)
     if not corpus.is_dir():
         _emit({"ok": False, "error": "语料目录不存在: %s" % corpus})
@@ -630,7 +631,7 @@ def cmd_clean_fp(argv):
 
 # -- 库函数（供修复链 import，与 ruff_fix_text/ruff_scan_codes 同形状）--
 
-def astgrep_fix_text(text, select, lang=None):
+def astgrep_fix_text(text: str, select: list, lang: str | None = None) -> tuple[str, list]:
     """库函数：在临时副本上跑 ast-grep 重写，返回修复后文本；失败返回 None。
 
     与 ruff_fix_text 同形状：text + select(逗号分隔规则ID) → fixed text。
@@ -656,7 +657,7 @@ def astgrep_fix_text(text, select, lang=None):
     return fixed
 
 
-def astgrep_scan_codes(path, select=""):
+def astgrep_scan_codes(path: str, select: str = "") -> list:
     """库函数：返回 {"codes": 去重码列表, "count": 诊断条数}；失败返回 None。
 
     以 .venv 子进程调用 ast-grep-py，全局 Python import 安全。
@@ -676,7 +677,7 @@ def astgrep_scan_codes(path, select=""):
             "count": len(items)}
 
 
-def main():
+def main() -> int:
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8")
