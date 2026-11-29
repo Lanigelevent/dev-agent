@@ -449,7 +449,8 @@ def cmd_review(args):
         samples = samples[:args.limit]
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
-    os.environ["CRA_LLM_PROVIDER"] = "host"
+    if not os.environ.get("CRA_LLM_PROVIDER"):
+        os.environ["CRA_LLM_PROVIDER"] = "host"
     sys.path.insert(0, str(ROOT))
     from llm import provider  # noqa: E402 - 治理壳 stdlib
     cfg = {}
@@ -797,7 +798,8 @@ def cmd_judge_semantic(args):
              and (grouped.get(k) or [])]
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
-    os.environ["CRA_LLM_PROVIDER"] = "host"
+    if not os.environ.get("CRA_LLM_PROVIDER"):
+        os.environ["CRA_LLM_PROVIDER"] = "host"
     sys.path.insert(0, str(ROOT))
     from llm import provider  # noqa: E402 - 治理壳 stdlib
     tasks, judges, errors, unparsed = [], {}, [], []

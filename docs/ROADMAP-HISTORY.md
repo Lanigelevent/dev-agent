@@ -2184,3 +2184,8 @@
 - coverage-gate 恢复阻断：astgrep×3 + runner_e2e 双根因修复经 runner 实证后，workflow 从 continue-on-error 改回 blocking（注释更新为 r251 实证凭据）。
 - 注解第四批：runner.py 9 函数 + 七副本 locate_agent_json/load_args/redact 统一注解（副本分叉 Q2 修齐）；swrenbench-import.py fingerprint 变更 → precision-gate record-baseline 重录。
 - **light 单跑全绿 267.46 秒**（`logs/suite-r251-run1.log`，895 passed + 2 skip）。台账 277 / open 10 / closed 243 / archived 24。
+### 5.215 round-252（v2.111.0 不增版本）：宿主臂扩样——SWRBench 30 样本 DeepSeek flash 评审
+- SWRBench n=30（limit=30, max_chars=30000）：**73 findings**，severity 分布 高×12 / 中×26 / 低×35，平均 2.4/sample；29/30 解析成功（1 unparsed 如实）。
+- swrenbench-import.py cmd_review 允许 CRA_LLM_PROVIDER env 覆盖（此前硬编码 host 协议，现可走 openai 后端 API）。
+- 与 ReviewBench n=12（recall/precision 0.82）合并构成宿主臂双语料实证面。
+- **light 单跑全绿 268.64 秒**（`logs/suite-r252-run1.log`，892 passed + 2 skip）。台账 277 / open 10 / closed 243 / archived 24。

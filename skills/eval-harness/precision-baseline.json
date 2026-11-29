@@ -49,7 +49,7 @@
   "source": "round-62 实测 reports/_work/precision-gate-r62/judge.json（2026-10-29）；与 reports/reviewbench-precision-2026-10-27.json 同值",
   "note": "语料 datasets/reviewbench 不入库、CI 不跑；precision 下限 0.65 来自 ROADMAP §7 护栏，容差 0.01 抗舍入；valid_samples 变化视为语料漂移须重定基线；D-047：corpus 块钉住 revision+逐文件 sha256，语料来源可复现",
   "prompt_fingerprints": {
-    "skills/eval-harness/scripts/swrenbench-import.py": "127fca54b7ed5989",
+    "skills/eval-harness/scripts/swrenbench-import.py": "32cb591e286e74db",
     "agent/code_task.py": "missing",
     "agent/code_task/materials.py": "9f2f5d08dcab40e6"
   },

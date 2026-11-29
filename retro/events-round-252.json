@@ -1,0 +1,10 @@
+{
+  "events": [
+    {
+      "category": "confirmation",
+      "description": "宿主臂扩样 SWRBench n=30：73 findings（高×12/中×26/低×35，avg 2.4）；29/30 解析成功；swrenbench-import cmd_review 允许 CRA_LLM_PROVIDER env 覆盖",
+      "source": "round-252 宿主臂扩样",
+      "type": "confirmation"
+    }
+  ]
+}

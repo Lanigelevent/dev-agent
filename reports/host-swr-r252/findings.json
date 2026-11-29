@@ -1,0 +1,1046 @@
+{
+  "reviewer": "host",
+  "corpus": "datasets/swrenbench/swr-slim.jsonl",
+  "stride": 1,
+  "max_chars": 30000,
+  "batch_note": "",
+  "samples": {
+    "astropy__astropy-187": [
+      {
+        "loc": "astropy/setup_helpers.py:126",
+        "desc": "通过 getsourcelines(BuildDoc.run) 动态生成子进程源码，再用正则把 self.xxx 替换成 repr(getattr(self, xxx))，这种源码自省+字符串注入的做法非常脆弱，容易生成非法/错误代码，进而使文档构建在难以排查的位置失败。",
+        "evidence": "runlines, runlineno = getsourcelines(BuildDoc.run) ... subproccode += dedent(''.join(runlines[1:])) ... subproccode = AstropyBuildSphinx._self_iden_rex.split(subproccode) ... subproccode[i] = repr(getattr(self, iden))",
+        "severity": "中",
+        "confidence": "中",
+        "cause": "(1) 若 BuildDoc.run 中引用的是方法（如 self.finalize_options/self.run_command）而非简单属性，getattr 返回绑定方法，repr() 结果形如 <bound method ...>，注入后是语法错误的 Python 代码；(2) 若引用的是 run 过程中才被赋值的属性，getattr 会抛 AttributeError；(3) 正则也会匹配字符串/注释里出现的 'self.'，破坏原字符串；(4) 若 sphinx 以 zip/egg 或优化 .pyc 形式安装导致取不到源码，getsourcelines 抛 IOError，整个 build_sphinx 直接失败；(5) 升级 Sphinx 改变 BuildDoc.run 实现即可能静默破坏。",
+        "fix": "不要对 BuildDoc.run 做源码级复制与正则替换。改为在子进程中直接 import 并实例化 BuildDoc/自定义 Command，通过命令行参数或显式 setattr 传递已 finalize 的选项值（例如把 option 值序列化为 dict 传给子进程），避免依赖源码文本与 self 替换。",
+        "engine": "host",
+        "sample_id": "astropy__astropy-187"
+      },
+      {
+        "loc": "astropy/setup_helpers.py:121",
+        "desc": "子进程中硬编码 os.chdir('docs')，假设父进程的当前工作目录就是 Astropy 源码根目录且存在 docs 子目录。",
+        "evidence": "subproccode = dedent(\"\"\"\n            from sphinx.setup_command import *\n            os.chdir('docs')\n            sys.path.insert(0,'{build_cmd_path}')\n            \"\"\").format(build_cmd_path=build_cmd_path)",
+        "severity": "中",
+        "confidence": "中",
+        "cause": "若用户从其它目录以绝对/相对路径调用 python /path/to/setup.py build_sphinx，子进程 cwd 不含 docs 目录会抛 OSError；另外 chdir 到 docs 后 BuildDoc.run 里任何相对路径（如 srcdir/build_dir）语义都会改变，可能与父进程计算的 build 路径不一致。",
+        "fix": "在父进程中用 os.chdir 前后保存/恢复，或让子进程使用基于 build_cmd_path 及源码根的绝对路径，不要依赖 cwd 为源码根；可显式把 docs 目录绝对路径通过参数传入。",
+        "engine": "host",
+        "sample_id": "astropy__astropy-187"
+      },
+      {
+        "loc": "astropy/setup_helpers.py:64",
+        "desc": "finalize_options 中先根据 self.build_dir 做 rmtree 清理，再调用 BuildDoc.finalize_options(self)。执行清理时 self.build_dir 尚未被 sphinx 计算默认值，判断分支与实际构建目录可能不一致。",
+        "evidence": "if self.clean_docs:\n    dirstorm = ['docs/_generated']\n    if self.build_dir is None:\n        dirstorm.append('docs/_build')\n    else:\n        dirstorm.append(self.build_dir)\n    ...\nBuildDoc.finalize_options(self)",
+        "severity": "中",
+        "confidence": "低",
+        "cause": "BuildDoc.finalize_options 通常会在 build_dir 为 None 时据 build 命令的 build_base 推导默认目录，此处在它之前判断 self.build_dir，可能清错目录（清 docs/_build 而真正构建到别的目录）或反之；另外若用户传入的 build_dir 为绝对/外部路径，rmtree 会删除意料之外的目录。",
+        "fix": "先调用 BuildDoc.finalize_options(self) 得到规范化后的 build_dir，再做清理；并对将要 rmtree 的路径做存在性与前缀校验，避免删除任意目录。",
+        "engine": "host",
+        "sample_id": "astropy__astropy-187"
+      },
+      {
+        "loc": "astropy/setup_helpers.py:54",
+        "desc": "新增了 from distutils.fancy_getopt import translate_longopt，但后续实现已改为 getsourcelines 方案，translate_longopt 不再被使用，形成无用导入。",
+        "evidence": "from subprocess import Popen, PIPE\nfrom textwrap import dedent\nfrom distutils.fancy_getopt import translate_longopt",
+        "severity": "低",
+        "confidence": "高",
+        "cause": "旧实现用 translate_longopt 枚举 BuildDoc 选项，该段代码在本 PR 后续被 getsourcelines 方案替换，但导入未同步删除。",
+        "fix": "删除未使用的 translate_longopt 导入。",
+        "engine": "host",
+        "sample_id": "astropy__astropy-187"
+      },
+      {
+        "loc": "astropy/setup_helpers.py:126",
+        "desc": "getsourcelines 返回的第二个值 runlineno 未被使用。",
+        "evidence": "runlines, runlineno = getsourcelines(BuildDoc.run)",
+        "severity": "低",
+        "confidence": "高",
+        "cause": "只用到 runlines，行号变量冗余。",
+        "fix": "改为 runlines, _ = getsourcelines(BuildDoc.run) 或只取 runlines。",
+        "engine": "host",
+        "sample_id": "astropy__astropy-187"
+      },
+      {
+        "loc": "astropy/setup_helpers.py:136",
+        "desc": "日志字符串格式串写错，'[CODE END])' 多了一个右括号，且括号不成对，会打印出异常标记。",
+        "evidence": "log.debug('Starting subprocess of {0} with python code:\\n{1}\\n'\n          '[CODE END])'.format(sys.executable, subproccode))",
+        "severity": "低",
+        "confidence": "高",
+        "cause": "手写字符串结尾标记时笔误。",
+        "fix": "改为 '[CODE END]' 使标记完整对称。",
+        "engine": "host",
+        "sample_id": "astropy__astropy-187"
+      },
+      {
+        "loc": "astropy/setup_helpers.py:53",
+        "desc": "新增的 clean-docs 使用了短选项 'l'，未确认其与 BuildDoc 现有 user_options 的短选项不冲突。",
+        "evidence": "user_options = BuildDoc.user_options[:]\nuser_options.append(('clean-docs', 'l', 'Clean previously-built docs before building new ones'))",
+        "severity": "低",
+        "confidence": "低",
+        "cause": "distutils 短选项须在命令内唯一，若不慎与 BuildDoc/父类已用短选项（如 -d/-b/-i 等）重复，命令行解析会产生歧义。",
+        "fix": "改用不冲突的短选项或直接使用 None 短选项（('clean-docs', None, ...)）。",
+        "engine": "host",
+        "sample_id": "astropy__astropy-187"
+      },
+      {
+        "loc": "docs/conf.py:22",
+        "desc": "注释说明段落存在拼写/格式错误（'commented oout'、'\" pythonsetup.py build_sphinx\"' 粘连空格），可读性受影响。",
+        "evidence": "# commented oout with this explanation ... # version in the build directory (if \" pythonsetup.py build_sphinx\" is used).",
+        "severity": "低",
+        "confidence": "高",
+        "cause": "手写注释笔误。",
+        "fix": "修正为 'commented out' 与 'python setup.py build_sphinx'。",
+        "engine": "host",
+        "sample_id": "astropy__astropy-187"
+      }
+    ],
+    "astropy__astropy-228": [
+      {
+        "loc": "astropy/setup_helpers.py:320",
+        "desc": "异常消息的格式字符串只有 {0} 和 {1} 两个占位符，但实际传入了 cfn、pyxfn、ext.name 三个参数；ext.name 会被静默忽略，错误信息无法指出具体是哪个扩展缺少 C 文件。",
+        "evidence": "'Could not find C file {0} for Cython file {1}; ' ... .format(cfn, pyxfn, ext.name)",
+        "severity": "低",
+        "confidence": "高",
+        "cause": "新增报错文案时遗漏了 ext.name 对应的 {2} 占位符，Python 的 str.format 会忽略多余的位置参数。",
+        "fix": "在格式字符串中加入 {2} 占位符（如 ... for {2}），或删除多余的 ext.name 参数。",
+        "engine": "host",
+        "sample_id": "astropy__astropy-228"
+      }
+    ],
+    "astropy__astropy-323": [
+      {
+        "loc": "astropy/wcs/tests/test_wcs.py:249",
+        "desc": "新增的测试函数 def test_extra_axes(): 没有任何函数体，直接位于文件末尾，会导致 IndentationError/SyntaxError，整个测试模块无法导入。同时新加的 extra_axes.hdr 夹具因此完全未被使用。",
+        "evidence": "+\n+\n+def test_extra_axes():",
+        "severity": "高",
+        "confidence": "高",
+        "cause": "测试用例只写了函数签名，实现部分未补全（提交不完整）。",
+        "fix": "补全函数体：用 WCS(header=fits.Header.fromfile('.../extra_axes.hdr')) 之类的调用读取夹具并断言 wcs.naxis == 2（而非因存在 CTYPE3/CTYPE4 就变成 4）。",
+        "engine": "host",
+        "sample_id": "astropy__astropy-323"
+      },
+      {
+        "loc": "astropy/wcs/tests/data/nonstandard_units.hdr:1",
+        "desc": "该测试数据文件原有的全部 16 行（CD*_*、CUNIT*、CTYPE*、NAXIS=3 等）被整体删除，diff 结果文件变为空/仅一个空行。依赖该夹具的测试（如非标准单位相关用例）将读不到有效 FITS 头而失败。",
+        "evidence": "@@ -1,16 +1,1 @@ 全部为 '-' 行：-CD1_2 ... -CD3_3 = 0.2，无任何新增有效内容",
+        "severity": "高",
+        "confidence": "高",
+        "cause": "改动误删夹具内容，可能本意是重写/补充 NAXIS 但实际把文件清空。",
+        "fix": "恢复原来的 header 内容；若需覆盖 NAXIS 场景，应保留关键关键字并显式写入 NAXIS。",
+        "engine": "host",
+        "sample_id": "astropy__astropy-323"
+      },
+      {
+        "loc": "astropy/wcs/tests/test_wcs.py:217",
+        "desc": "循环体中遗留了调试用的 print item.message，既污染测试输出，且若该文件启用了 from __future__ import print_function（astropy 测试文件常见）会变成语法错误。",
+        "evidence": "+            print item.message",
+        "severity": "中",
+        "confidence": "高",
+        "cause": "调试后未清理。",
+        "fix": "删除该 print 语句。",
+        "engine": "host",
+        "sample_id": "astropy__astropy-323"
+      },
+      {
+        "loc": "astropy/wcs/tests/test_wcs.py:215",
+        "desc": "把 assert len(w) == 3 注释掉，削弱了对警告数量的断言。本 PR 修改了 header 解析与日志逻辑，可能改变触发 FITSFixedWarning 的次数，注释掉后无法发现回归。",
+        "evidence": "-        assert len(w) == 3\n+        # assert len(w) == 3",
+        "severity": "中",
+        "confidence": "高",
+        "cause": "为通过测试而临时注释断言，未真正核实警告数量。",
+        "fix": "确认改造后正确的警告数量并恢复/更新该断言，而不是注释掉。",
+        "engine": "host",
+        "sample_id": "astropy__astropy-323"
+      },
+      {
+        "loc": "astropy/wcs/wcs.py:316",
+        "desc": "新增代码用 header = fits.Header.fromstring(header_string) 覆盖了 __init__ 入参 header，并依赖 header_string 已定义。若 header 为 None 而通过 fobj 传入、或入参不是字符串/fits.Header 的分支未设置 header_string，会抛 NameError；此外覆盖同名参数可能使后续对原始 header 的引用拿到被重复解析的对象。另外 fits.Header.fromstring 比 WCSLIB 解析更严格，对非标准/未按 80 字节对齐的 header_string 可能抛异常。",
+        "evidence": "+            header = fits.Header.fromstring(header_string)\n+            header_naxis = header.get('NAXIS', None)",
+        "severity": "中",
+        "confidence": "中",
+        "cause": "重复解析并复用变量名，未对 header_string 未定义/格式不规范的情形做保护。",
+        "fix": "改用局部变量（如 parsed_header = fits.Header.fromstring(header_string)）避免覆盖入参；在 header_string 为 None 或解析失败时做兜底（try/except 或直接用已有的 header 对象取 NAXIS）。",
+        "engine": "host",
+        "sample_id": "astropy__astropy-323"
+      },
+      {
+        "loc": "astropy/wcs/tests/data/extra_axes.hdr:1",
+        "desc": "夹具被写成单行、且无结尾换行；FITS 头按 2880 字节块、每 80 字节一张卡解析，若总长度未按 80/2880 对齐，fits.Header.fromfile 读取会解析失败。",
+        "evidence": "@@ -0,0 +1 @@ 单行内容（CTYPE3/CTYPE4 存在但 NAXIS=2），文件末尾无换行",
+        "severity": "低",
+        "confidence": "低",
+        "cause": "手工拼接 FITS 卡时未保证 80 字节对齐/换行。",
+        "fix": "确保每张卡补齐到 80 字节并整体补齐到 2880 字节块，最好以实际生成的合法 FITS 头保存。",
+        "engine": "host",
+        "sample_id": "astropy__astropy-323"
+      }
+    ],
+    "astropy__astropy-417": [
+      {
+        "loc": "astropy/utils/tests/test_console.py:11",
+        "desc": "测试中调用 console.color_text，但函数已重命名为 _color_text，导致测试失败。",
+        "evidence": "+    assert console.color_text(\"foo\", \"green\") == u'\\033[0;32mfoo\\033[0m'",
+        "severity": "高",
+        "confidence": "高",
+        "cause": "函数重命名后未更新测试调用。",
+        "fix": "将测试中的 console.color_text 改为 console._color_text。",
+        "engine": "host",
+        "sample_id": "astropy__astropy-417"
+      },
+      {
+        "loc": "astropy/utils/console.py:94",
+        "desc": "color_text 函数对 color='' 返回默认颜色代码，而 docstring 将 '' 列为有效颜色名，暗示可能不添加颜色代码。",
+        "evidence": "+    color_code = color_mapping.get(color, '0;39')",
+        "severity": "中",
+        "confidence": "中",
+        "cause": "实现未处理空字符串特殊情况，与文档描述不一致。",
+        "fix": "要么从 docstring 移除 ''，要么在 color_text 内部处理 color=='' 时返回原文本。",
+        "engine": "host",
+        "sample_id": "astropy__astropy-417"
+      },
+      {
+        "loc": "astropy/utils/console.py:62",
+        "desc": "docstring 中 'effect' 拼写错误，应为 'affect'。",
+        "evidence": "+    This won't actually effect the text until it is printed to the",
+        "severity": "低",
+        "confidence": "高",
+        "cause": "拼写错误。",
+        "fix": "将 'effect' 改为 'affect'。",
+        "engine": "host",
+        "sample_id": "astropy__astropy-417"
+      },
+      {
+        "loc": "astropy/utils/console.py:59",
+        "desc": "新增的空行包含空格（PEP8 风格问题），在 docstring 和函数之间有多处。",
+        "evidence": "+    ",
+        "severity": "低",
+        "confidence": "高",
+        "cause": "未遵守 PEP8 空行规则。",
+        "fix": "删除空行中的空格。",
+        "engine": "host",
+        "sample_id": "astropy__astropy-417"
+      },
+      {
+        "loc": "astropy/utils/console.py:75",
+        "desc": "color_mapping 字典在每次调用 color_text 时重新创建，效率较低。",
+        "evidence": "+    color_mapping = {",
+        "severity": "低",
+        "confidence": "中",
+        "cause": "未提取为模块级常量。",
+        "fix": "将 color_mapping 移到模块级作为常量。",
+        "engine": "host",
+        "sample_id": "astropy__astropy-417"
+      },
+      {
+        "loc": "astropy/utils/console.py:60",
+        "desc": "docstring 示例使用 color_text，但函数已重命名为 _color_text。",
+        "evidence": "+        colored_text = color_text('Here is a message', 'blue')",
+        "severity": "中",
+        "confidence": "高",
+        "cause": "函数重命名后未更新文档示例。",
+        "fix": "将示例中的 color_text 改为 _color_text。",
+        "engine": "host",
+        "sample_id": "astropy__astropy-417"
+      },
+      {
+        "loc": "astropy/utils/tests/test_console.py:10",
+        "desc": "test_color_text 函数定义前只有一个空行，PEP8 建议顶级函数间使用两个空行。",
+        "evidence": "+def test_color_text():",
+        "severity": "低",
+        "confidence": "高",
+        "cause": "未遵守 PEP8 空行规则。",
+        "fix": "在 test_color_text 前添加一个空行。",
+        "engine": "host",
+        "sample_id": "astropy__astropy-417"
+      }
+    ],
+    "astropy__astropy-573": [
+      {
+        "loc": "docs/index.rst:68",
+        "desc": "新增章节的标题上下装饰线长度（23 个 `*`）大于标题文本长度（'Getting help' 12 字符、'Reporting issues' 16 字符），且与本文件既有的 'Indices and Tables' 章节（装饰线长度与标题严格一致，18 字符用 18 个 `*`）风格不一致。",
+        "evidence": "新增行 `***********************` 使用 23 个星号；同一文件中上下文 ' Indices and Tables' 上方使用 `******************`（18 个星号，与标题 18 字符完全匹配）。",
+        "severity": "低",
+        "confidence": "中",
+        "cause": "复制/手写装饰线时未与标题长度和文档既有约定保持一致。",
+        "fix": "将两处上下装饰线长度改为与各自标题长度一致（'Getting help' 用 12 个 `*`，'Reporting issues' 用 16 个 `*`），保持与 'Indices and Tables' 一致的风格。",
+        "engine": "host",
+        "sample_id": "astropy__astropy-573"
+      },
+      {
+        "loc": "docs/index.rst:91",
+        "desc": "'MacOSX' 的写法不规范，应为 'Mac OS X'（或新式 'macOS'）。",
+        "evidence": "新增行 `information about your operating system (e.g. MacOSX version or Linux version).`",
+        "severity": "低",
+        "confidence": "中",
+        "cause": "操作系统名称拼写不规范。",
+        "fix": "改为 'Mac OS X'（或按项目约定使用 'macOS'）。",
+        "engine": "host",
+        "sample_id": "astropy__astropy-573"
+      },
+      {
+        "loc": "docs/index.rst:92",
+        "desc": "'Reporting issues' 段落末尾存在多余连续空行（3 个空白行）后再接 'Indices and Tables' 章节，属于不必要的空白噪声。",
+        "evidence": "diff 中 `information about your operating system...` 之后有连续三行 `+` 空行，再接上下文 ` ******************` / ` Indices and Tables`。",
+        "severity": "低",
+        "confidence": "中",
+        "cause": "编辑时多插入了空行。",
+        "fix": "保留并统一为一个空行（RST 章节间通常 1 个空行即可）。",
+        "engine": "host",
+        "sample_id": "astropy__astropy-573"
+      }
+    ],
+    "astropy__astropy-629": [
+      {
+        "loc": "astropy/cosmology/parameters.py:41",
+        "desc": "WMAP9 字典中 Om0 与 Oc0+Ob0 不相等：0.2402+0.04628=0.28648，而 Om0=0.2865，二者相差 0.00002。这与 WMAP5/WMAP7 中 Om0 精确等于 Oc0+Ob0 的既有约定不一致，可能导致 LambdaCDM 对 Om0==Oc0+Ob0 的一致性校验（np.allclose 默认 rtol≈1e-5，2e-5 的偏差已超阈值）报错或造成参数不自洽。",
+        "evidence": "修改后 Oc0 = 0.2402、Ob0 = 0.04628、Om0 = 0.2865；旧值 0.23995+0.04626=0.28621 与旧 Om0 严格相等，可见新值破坏了该恒等关系。",
+        "severity": "中",
+        "confidence": "中",
+        "cause": "按论文表格各自四舍五入后未再对齐三者之和。",
+        "fix": "将 Om0 改为 Oc0+Ob0 的精确和（0.28648），或统一 Oc0/Ob0/Om0 的精度使其相加恒等。",
+        "engine": "host",
+        "sample_id": "astropy__astropy-629"
+      },
+      {
+        "loc": "astropy/cosmology/core.py:25",
+        "desc": "core.py 的 __all__ 新增了 \"WMAP9\"，测试中使用了 core.WMAP9 与 set_current('WMAP9')，但本 diff 在 core.py 中仅看到 __all__ 的改动，未见新增 WMAP9 = LambdaCDM(**parameters.WMAP9) 之类的实例化/注册。若缺少该步骤，导入或测试会触发 AttributeError/无法按名解析。",
+        "evidence": "core.py 仅改动 __all__ 行；test_cosmology.py 新增 assert core.get_current() == core.WMAP9。",
+        "severity": "高",
+        "confidence": "中",
+        "cause": "可能遗漏了实例化/名称注册步骤，或评审材料未展示对应 hunk。",
+        "fix": "确认 core.py 已包含 WMAP9 实例化并纳入 set_current 的名称解析逻辑，否则补充。",
+        "engine": "host",
+        "sample_id": "astropy__astropy-629"
+      },
+      {
+        "loc": "docs/cosmology/index.rst:35",
+        "desc": "该 hunk 删除了\"they will use the 7-year\"一行却未见对应的 + 行替换，句子可能变为不完整；且紧随其后的 diff 头部被正文文本污染（文件名变成 \"There are also several standard cosmologies already defined...\"），说明补丁本身可能已损坏，无法正确应用。",
+        "evidence": "`-details). If you haven't set this explicitly, they will use the 7-year` 后无 + 行；`diff --git a/There are also several standard cosmologies...` 头部异常。",
+        "severity": "中",
+        "confidence": "中",
+        "cause": "手工编辑/复制导致 diff 结构破坏、替换不完整。",
+        "fix": "补全替换文本（如 9-year WMAP），并确保障文件路径与 diff 头部合法。",
+        "engine": "host",
+        "sample_id": "astropy__astropy-629"
+      },
+      {
+        "loc": "docs/cosmology/index.rst:166",
+        "desc": "新增 doctest 期望 WMAP9.lookback_time(2) 输出 10.444367272683863，但本 PR 修改了 Oc0/Ob0/Om0，lookback_time 会随参数变化；若该固定输出来自旧参数计算，doctest 将失败。",
+        "evidence": "参数由 0.23995/0.04626/0.28621 改为 0.2402/0.04628/0.2865，同时新增了候选的固定数值输出。",
+        "severity": "低",
+        "confidence": "中",
+        "cause": "参数变更后未重新计算文档示例输出。",
+        "fix": "用新参数重新运行并更新期望输出值。",
+        "engine": "host",
+        "sample_id": "astropy__astropy-629"
+      },
+      {
+        "loc": "astropy/cosmology/tests/test_cosmology.py:343",
+        "desc": "新增测试仅验证 set_current('WMAP9')/get_current() 的往返相等，未对 WMAP9 关键参数（如 H0、Om0）做数值断言，难以捕捉参数录入错误（例如本 PR 中 Om0 与 Oc0+Ob0 的不一致）。",
+        "evidence": "仅 `core.set_current('WMAP9'); assert core.get_current() == core.WMAP9`。",
+        "severity": "低",
+        "confidence": "中",
+        "cause": "测试覆盖面不足。",
+        "fix": "增加对 WMAP9.H0、WMAP9.Om0 等数值的断言。",
+        "engine": "host",
+        "sample_id": "astropy__astropy-629"
+      },
+      {
+        "loc": "astropy/cosmology/parameters.py:27",
+        "desc": "新增说明 \"Hinshaw et al. 2012, arXiv 1212.5226\" 年份可能应为 2013（该文 ApJS 208, 19 于 2013 发表），且该行以纯文本列入现有\"Cosmologies available\"列表而未遵循原有格式。",
+        "evidence": "新增行 \"WMAP 9 year parameters from Hinshaw et al. 2012, arXiv 1212.5226.\"",
+        "severity": "低",
+        "confidence": "低",
+        "cause": "引用年份不准确、文档格式不统一。",
+        "fix": "核对引用年份（2013），并按现有可用宇宙学列表格式书写。",
+        "engine": "host",
+        "sample_id": "astropy__astropy-629"
+      }
+    ],
+    "astropy__astropy-692": [],
+    "astropy__astropy-1020": [],
+    "astropy__astropy-1134": [
+      {
+        "loc": "astropy/table/tests/test_masked.py:149-151",
+        "desc": "PEP8 清理把 `np.all(self.a.mask == False)` 等断言改成了 `np.all(self.a.mask is False)` / `is True`，将逐元素的值比较错误地替换为对象身份比较（`is`），改变了断言语义，导致断言恒为失败。",
+        "evidence": "diff 中：- assert np.all(self.a.mask == False) / + assert np.all(self.a.mask is False)；- assert np.all(self.b.mask == True) / + assert np.all(self.b.mask is True)；- assert np.all(self.c.mask == False) / + assert np.all(self.c.mask is False)。self.a.mask 是 MaskedColumn 的掩码数组（mask=[0,1,0] 等），数组 `is False` 永远为 False，`np.all(False)` 为 False，assert 直接失败。",
+        "severity": "高",
+        "confidence": "高",
+        "cause": "为消除 pycodestyle E712（与 True/False 比较）告警，机械地把 `==` 改成 `is`，但未识别出操作数是 numpy 掩码数组而非布尔单例，属于语义变更而非纯格式修复。",
+        "fix": "恢复为值比较，例如 `assert not np.any(self.a.mask)`、`assert np.all(self.b.mask)`、`assert not np.any(self.c.mask)`（或对 E712 加 noqa 保留原比较），不应使用 `is True/is False`。",
+        "engine": "host",
+        "sample_id": "astropy__astropy-1134"
+      }
+    ],
+    "astropy__astropy-1199": [
+      {
+        "loc": "astropy/modeling/core.py:758",
+        "desc": "SCompositeModel.__call__ 将上一步结果无条件用 *result 展开，破坏单输入/单输出组合；标量或 ndarray 会被拆成多个位置参数，导致 TypeError 或把数组元素误当独立输入。",
+        "evidence": "result = transform(*result)",
+        "severity": "高",
+        "confidence": "高",
+        "cause": "为支持多输出模型改成星号展开，但没有区分当前 transform 的输入个数或上一步输出个数。",
+        "fix": "根据 transform.n_inputs 或前一 transform 的 n_outputs 判断：单输入时 transform(result)，多输入时 transform(*result)，并恢复单输入组合测试。",
+        "engine": "host",
+        "sample_id": "astropy__astropy-1199"
+      },
+      {
+        "loc": "astropy/modeling/core.py:709-710",
+        "desc": "SCompositeModel.inverse 反转变换顺序后没有交换 inmap/outmap；逆模型中每个变换的输入应来自原输出 map，输出应对应原输入 map，当前只反转列表，导致映射标签错误。",
+        "evidence": "inmap = self._inmap[::-1]\noutmap = self._outmap[::-1]",
+        "severity": "中",
+        "confidence": "高",
+        "cause": "逆变换顺序反转时，每个变换的输入/输出角色也交换了，但代码没有交换 _inmap 与 _outmap。",
+        "fix": "改为 inmap = self._outmap[::-1]；outmap = self._inmap[::-1]（同时正确处理 None）。",
+        "engine": "host",
+        "sample_id": "astropy__astropy-1199"
+      },
+      {
+        "loc": "astropy/modeling/functional_models.py:350",
+        "desc": "ScaleModel.inverse 在多参数维度分支使用 1 / factor，Python 2 下 factor 为整数时会执行整数除法得到 0，与单参数分支的 1. 不一致，导致逆模型因子错误。",
+        "evidence": "return ScaleModel(factors=[1 / factor for factor in self._factors])",
+        "severity": "中",
+        "confidence": "中",
+        "cause": "整数除法/Python 2 兼容问题，factor 可能为整数。",
+        "fix": "改为 1. / factor 或 float(1) / factor，并添加整数 factors 的逆模型测试。",
+        "engine": "host",
+        "sample_id": "astropy__astropy-1199"
+      }
+    ],
+    "astropy__astropy-1312": [
+      {
+        "loc": "astropy/wcs/tests/test_wcs.py:438",
+        "desc": "同一个模块级全局 RandomState 实例 rsn 被多个测试共享读取，导致两个测试互相消费对方的随机流，实际取到的随机数序列依赖测试执行顺序与是否单独运行，这与 PR『使用固定种子以获得可复现随机数』的目的相矛盾。",
+        "evidence": "第 24 行附近新增 `rsn = RandomState(1234)`（模块级全局）；第 438 行 `world = 0.1 * rsn.randn(100, 2)`（+行）与第 259 行 `data = rsn.rand(100, 2)` 都从同一个 rsn 取数。若先/只运行包含 259 行的测试，它会先消耗种子 1234 的前 200 个均匀随机数，随后 438 行的 randn 拿到的就不再是『种子 1234 的前 200 个正态样本』；换顺序或单测运行即得到不同数值。",
+        "severity": "中",
+        "confidence": "中",
+        "cause": "为省事在模块级统一创建一个 RandomState 供所有测试共享，而非每个测试各自持有独立、互不干扰的种子实例。",
+        "fix": "改为在每个测试函数内部创建独立的随机源（如 `rsn = np.random.RandomState(1234)` 放在各测试内，或用 fixture/参数化按测试提供固定种子），确保每个测试的随机序列不受其他测试调用次数和执行顺序影响；如使用统一 fixture，应保证每次调用都重新以固定种子初始化。",
+        "engine": "host",
+        "sample_id": "astropy__astropy-1312"
+      }
+    ],
+    "astropy__astropy-1357": [],
+    "astropy__astropy-1526": [],
+    "astropy__astropy-1569": [
+      {
+        "loc": "astropy/stats/tests/test_funcs.py:118",
+        "desc": "第二处删除的是位于 test_biweight_midvariance 之后的 test_biweight_location_small 定义。Python 中同名 def 以最后一次定义生效，因此该位置的定义很可能是运行期真正执行的版本；删除后改为执行 hunk1 上下文里保留的那份定义。若两份并非逐字节相同，实际执行的断言/逻辑会被静默替换。",
+        "evidence": "diff hunk `@@ -133,12 +118,6 @@ def test_biweight_midvariance():` 在 assert abs(scl-1)<1e-2 之后又删除了 `def test_biweight_location_small():`；而 hunk `@@ -97,21 +97,6 @@` 的保留上下文中已存在一份 `def test_biweight_location_small():`（cbl = funcs.biweight_location([1,3,5,500,2])）。即文件中该函数出现两次，被删的是靠后（生效）的那份。",
+        "severity": "中",
+        "confidence": "中",
+        "cause": "仅按函数名判重，未核对两份同名实现内容是否一致；删除了运行时生效的后者。",
+        "fix": "对比删除前两份 test_biweight_location_small 的实现，确认完全一致；若不一致，保留断言更完整的一份，或将两者断言合并，并确认测试计数（收集到的用例数）在改动前后符合预期。",
+        "engine": "host",
+        "sample_id": "astropy__astropy-1569"
+      },
+      {
+        "loc": "astropy/wcs/tests/test_wcs.py:387",
+        "desc": "删除了 @raises(wcs._wcs.InvalidTransformError) 的 test_find_all_wcs_crash。该用例专门守护 wcslib_wrap.C 中 double free 的回归。diff 片段中未出现与之相邻的另一份同名保留定义，无法从材料确认它是真正的重复；若判重有误，则针对该崩溃的回归保护被整体移除。",
+        "evidence": "hunk `@@ -387,17 +387,6 @@` 在 xy2 = w.wcs_pix2world(xy, 1) 之后直接删除了 test_find_all_wcs_crash（含 docstring 'Causes a double free without a recent fix in wcslib_wrap.C'），上下文未见另一份同名保留版本。",
+        "severity": "中",
+        "confidence": "低",
+        "cause": "以“重复”为由删除崩溃回归用例，但材料未显示存在等价保留副本。",
+        "fix": "确认仓库中确有另一份等价的 test_find_all_wcs_crash（同样的 raises 断言与 too_many_pv.hdr 数据）仍然存在；否则不应删除，或改为保留带 @raises 的核心断言。",
+        "engine": "host",
+        "sample_id": "astropy__astropy-1569"
+      }
+    ],
+    "astropy__astropy-1796": [
+      {
+        "loc": "astropy/modeling/parameters.py:106",
+        "desc": "Parameter.__init__ 在 getter/setter 之前插入 default_unit 和 unit_equivalencies 两个位置参数，改变了现有位置参数的含义。",
+        "evidence": "diff 中签名变为 def __init__(self, name, description='', default=None, default_unit=None, unit_equivalencies=[], getter=None, setter=None, ...)。",
+        "severity": "高",
+        "confidence": "高",
+        "cause": "新增参数未追加到参数列表末尾，按位置传 getter/setter 的旧调用会把函数对象误当作 default_unit/unit_equivalencies。",
+        "fix": "把 default_unit、unit_equivalencies 移到 model 之后，或改为仅关键字参数，保持旧参数顺序不变。",
+        "engine": "host",
+        "sample_id": "astropy__astropy-1796"
+      },
+      {
+        "loc": "astropy/modeling/core.py:1167",
+        "desc": "Parametric2DModel.__call__ 在多输出时对所有输出都使用 output_units[1]。",
+        "evidence": "for i in range(self.n_outputs): res.append(u.Quantity(result[i], self.output_units[1]))",
+        "severity": "高",
+        "confidence": "高",
+        "cause": "硬编码索引 1，未使用循环变量 i，导致第一个及后续输出的单位错误。",
+        "fix": "改为 self.output_units[i]，并校验 output_units 长度与 n_outputs 一致。",
+        "engine": "host",
+        "sample_id": "astropy__astropy-1796"
+      },
+      {
+        "loc": "astropy/modeling/functional_models.py:94",
+        "desc": "Gaussian1D 设置了 output_units，但本次改动只在 Parametric2DModel.__call__ 中处理 output_units，一维模型输出不会带单位。",
+        "evidence": "Gaussian1D 中新增 output_units = ('km',)，但 core.py 仅修改 Parametric2DModel.__call__ 使用 self.output_units。",
+        "severity": "中",
+        "confidence": "高",
+        "cause": "output_units 集成不完整，只覆盖 2D 模型，1D 模型的 output_units 实际未生效。",
+        "fix": "在 Parametric1DModel.__call__ 或更合适的基类统一处理 output_units，并补充 1D 模型测试。",
+        "engine": "host",
+        "sample_id": "astropy__astropy-1796"
+      },
+      {
+        "loc": "astropy/modeling/fitting.py:566",
+        "desc": "误差函数改为直接调用 model.eval，并把扁平化的 model.parameters 作为参数，绕过模型 __call__/param_sets。",
+        "evidence": "margs = list(args[1:-1]); margs.extend(model.parameters); res = model.eval(*margs) - meas#*args[1:-1]) - meas",
+        "severity": "高",
+        "confidence": "高",
+        "cause": "直接 eval 不处理输入格式化、参数维度和参数次序；对 polynomial 等 eval 签名不是 (x, *params) 的模型会参数不匹配，param_dim>1 时扁平参数也会错。",
+        "fix": "恢复使用 model(*args[1:-1])，或按模型接口构造正确的 param_sets 后再调用 eval，并删除注释残留。",
+        "engine": "host",
+        "sample_id": "astropy__astropy-1796"
+      },
+      {
+        "loc": "astropy/modeling/polynomial.py:779",
+        "desc": "Polynomial2D.__call__ 注释掉 invlex_coeff 计算，并且不再向 eval 传系数。",
+        "evidence": "#invcoeff = self.invlex_coeff(); return self.eval(x, y)#, invcoeff)；同时 eval 签名改为 def eval(self, x, y, *param):#coeff):。",
+        "severity": "高",
+        "confidence": "高",
+        "cause": "2D 多项式评估依赖 invlex_coeff 生成的系数，当前 eval 收到空系数元组，结果会错误或抛异常。",
+        "fix": "恢复 invcoeff = self.invlex_coeff() 并将 invcoeff 传给 eval；eval 签名改回接受 coeff。",
+        "engine": "host",
+        "sample_id": "astropy__astropy-1796"
+      },
+      {
+        "loc": "astropy/modeling/polynomial.py:390",
+        "desc": "OrthoPolynomialBase.__call__ 同样注释掉 invcoeff 并调用 self.eval(x, y) 不传系数。",
+        "evidence": "#invcoeff = self.invlex_coeff(); return self.eval(x, y)#, invcoeff)；原调用为 self.imhorner(x, y, invcoeff)。",
+        "severity": "高",
+        "confidence": "高",
+        "cause": "正交多项式基类依赖 invcoeff/imhorner；改为无系数 eval 会丢失系数，或导致 eval/imhorner 不匹配。",
+        "fix": "恢复 invcoeff 计算并传入 eval；若把 imhorner 重命名为 eval，保持签名 (x, y, coeff)。",
+        "engine": "host",
+        "sample_id": "astropy__astropy-1796"
+      },
+      {
+        "loc": "astropy/modeling/polynomial.py:420",
+        "desc": "将 horner/clenshaw/mhorner/imhorner 等公共方法重命名为 eval，破坏现有调用接口。",
+        "evidence": "diff 中可见 def clenshaw -> def eval、def horner -> def eval、def mhorner -> def eval，且未保留旧方法别名。",
+        "severity": "中",
+        "confidence": "高",
+        "cause": "公共/内部方法被直接改名，外部调用旧方法会 AttributeError，内部遗漏调用点也会失败。",
+        "fix": "保留旧方法作为 eval 的别名，或更新所有调用点并给出弃用路径。",
+        "engine": "host",
+        "sample_id": "astropy__astropy-1796"
+      },
+      {
+        "loc": "astropy/modeling/functional_models.py:91",
+        "desc": "Gaussian1D 的 amplitude 默认单位改为 m，但 output_units 设为 km，单位不一致。",
+        "evidence": "amplitude = Parameter('amplitude', default_unit='m')；output_units = ('km',)；eval 返回 amplitude * exp(...)。",
+        "severity": "中",
+        "confidence": "中",
+        "cause": "输出单位与 amplitude 单位不一致，且 u.Quantity(result, 'km') 只贴单位标签而不做数值换算。",
+        "fix": "输出单位应与 amplitude 一致，或在包装 Quantity 前显式做单位转换；不要随意改默认单位。",
+        "engine": "host",
+        "sample_id": "astropy__astropy-1796"
+      },
+      {
+        "loc": "astropy/modeling/parameters.py:107",
+        "desc": "unit_equivalencies 使用可变默认值 []。",
+        "evidence": "unit_equivalencies=[], getter=None, setter=None, fixed=False,",
+        "severity": "低",
+        "confidence": "高",
+        "cause": "可变默认参数在多次调用间共享；当前虽做了切片复制，仍容易被误用。",
+        "fix": "改为 unit_equivalencies=None，并在函数体内初始化为 []。",
+        "engine": "host",
+        "sample_id": "astropy__astropy-1796"
+      },
+      {
+        "loc": "astropy/modeling/projections.py:22",
+        "desc": "新增 units 导入但未使用。",
+        "evidence": "+from .. import units as u",
+        "severity": "低",
+        "confidence": "高",
+        "cause": "无用导入。",
+        "fix": "删除该导入，或实际使用它。",
+        "engine": "host",
+        "sample_id": "astropy__astropy-1796"
+      }
+    ],
+    "astropy__astropy-2213": [
+      {
+        "loc": "astropy/table/tests/test_pprint.py:330",
+        "desc": "新增回归测试断言过弱，只检查 str(col).startswith('None')，无法证明无名列的值被正确打印。",
+        "evidence": "assert str(col).startswith('None') 仅验证字符串前缀为 None；若 pformat 只输出 'None' 而丢失数据行或分隔符异常，该断言仍会通过。",
+        "severity": "中",
+        "confidence": "中",
+        "cause": "测试只覆盖列名显示，未校验实际的列值渲染与完整输出结构。",
+        "fix": "断言完整输出，如 col.pformat() == ['None', '----', '1.0', '2.0']，或至少校验包含数据行与非空的分隔行。",
+        "engine": "host",
+        "sample_id": "astropy__astropy-2213"
+      },
+      {
+        "loc": "astropy/table/pprint.py:208",
+        "desc": "本次 hunk 仅删除 col_strs = [] 初始化，但可见 diff 中无对应的重新初始化或替代逻辑，若该变量后续仍被引用将引发 NameError 或打印回归。",
+        "evidence": "-    col_strs = []  # List of formatted column values 是该文件唯一改动，且没有新增 (+) 行将其移到别处或补上替代实现。",
+        "severity": "中",
+        "confidence": "低",
+        "cause": "疑似删除了后续仍被使用的局部变量初始化；也可能是 diff 不完整导致看不到真正的修复逻辑。",
+        "fix": "确认 col_strs 是否在函数其它位置重新初始化；若仍被引用需保留初始化或补齐替代逻辑，并确认无名列 'None' 表头的实际实现已加入。",
+        "engine": "host",
+        "sample_id": "astropy__astropy-2213"
+      },
+      {
+        "loc": "astropy/table/tests/test_pprint.py:330",
+        "desc": "CHANGES 声称“nameless columns can be printed”，但新增测试只覆盖 Column 的 str 输出，未覆盖 Table.pformat 中无名列打印路径。",
+        "evidence": "col = table.Column([1.,2.]) 后仅 assert str(col)... ，没有构造包含无名列的 Table 并校验其 pformat。",
+        "severity": "低",
+        "confidence": "中",
+        "cause": "测试覆盖范围不足，无法验证用户实际打印 Table 时无名列的表现。",
+        "fix": "补充 Table 含无名列（name 为 None）的 pformat 回归断言。",
+        "engine": "host",
+        "sample_id": "astropy__astropy-2213"
+      },
+      {
+        "loc": "class TestFormat():324",
+        "desc": "新增测试所在的 diff 文件路径为 \"class TestFormat()\"，不是合法的 Python 模块路径，测试可能被放入错误或不存在的位置。",
+        "evidence": "diff 头为 `diff --git a/class TestFormat() b/class TestFormat()`，随后新增 test_pprint_nameless_col。",
+        "severity": "低",
+        "confidence": "低",
+        "cause": "diff 头异常，可能是拼接/误标导致测试归属文件错误。",
+        "fix": "确认新测试位于 astropy/table/tests/test_pprint.py 的正确位置并修正文件路径。",
+        "engine": "host",
+        "sample_id": "astropy__astropy-2213"
+      }
+    ],
+    "astropy__astropy-2444": [
+      {
+        "loc": "astropy/table/np_utils.py:146",
+        "desc": "common_dtype 中原本在 len(uniq_types)>1 分支里 raise TableMergeError，diff 只把它替换成一行注释，没有可见的 raise；但外层 except 又依赖 tme._incompat_types。若该分支确实不再抛异常（或抛出的异常未携带 _incompat_types），则要么类型不兼容被静默放过返回 None，要么外层访问 tme._incompat_types 触发 AttributeError，反而掩盖真正的错误。",
+        "evidence": "-        raise TableMergeError('Columns have incompatible types {0}'.format([col.dtype.name for col in cols]))\n+        # Embed into the exception the actual list of incompatible types.\n(其后无可见 raise)；而 except 处: .format(names[0],tme._incompat_types)",
+        "severity": "中",
+        "confidence": "中",
+        "cause": "替换原有 raise 时只贴了注释，实际的 raise 与 _incompat_types 赋值是否保留/正确无法从 diff 确认，外层 except 对其强依赖。",
+        "fix": "确保 common_dtype 仍显式抛出异常并显式携带该属性，例如：exc = TableMergeError('Columns have incompatible types {0}'.format([col.dtype.name for col in cols])); exc._incompat_types = [col.dtype.name for col in cols]; raise exc；或在外层对缺失属性做兜底。",
+        "engine": "host",
+        "sample_id": "astropy__astropy-2444"
+      },
+      {
+        "loc": "astropy/table/np_utils.py:122",
+        "desc": "错误信息只用 names[0] 来指代“列”。names 是当前输出列所有非 None 的输入列名，只取第一个既不能代表真正不兼容的那一列（不兼容可能由后面的列引入），在多输入/列名不一致的合并场景下信息会误导。且 names 这个变量仅为拼消息而新增。",
+        "evidence": "names = [name for name in in_names if name is not None]\n...\nraise TableMergeError(\"The '{0}' columns have incompatible types: {1}\".format(names[0],tme._incompat_types))",
+        "severity": "低",
+        "confidence": "中",
+        "cause": "错误描述用固定的首个列名代替实际不兼容的来源列集合。",
+        "fix": "根据 uniq_types 分组识别出真正不兼容的列并列出其名字（或至少把 names 中所有相关列都列出），而非固定 names[0]。",
+        "engine": "host",
+        "sample_id": "astropy__astropy-2444"
+      },
+      {
+        "loc": "astropy/table/tests/test_operations.py:485",
+        "desc": "测试用 str(...)[0:40] == 硬编码字符串来断言，只校验前 40 个字符且把字符数写死，消息稍变（哪怕前缀相同但措辞微调）就会脆弱失败，也未校验 _incompat_types 部分是否合理。",
+        "evidence": "assert str(excinfo.value)[0:40] == \"The 'b' columns have incompatible types:\"",
+        "severity": "低",
+        "confidence": "高",
+        "cause": "以固定长度切片做前缀比较，断言方式脆弱且覆盖不完整。",
+        "fix": "改用 startswith：assert str(excinfo.value).startswith(\"The 'b' columns have incompatible types:\")，并可视需要额外断言包含的 dtype 信息。",
+        "engine": "host",
+        "sample_id": "astropy__astropy-2444"
+      }
+    ],
+    "astropy__astropy-2457": [
+      {
+        "loc": "astropy/wcs/tests/test_wcs.py:565",
+        "desc": "新增的 test_printwcs 只调用 w.printwcs() 而不做任何断言，既不捕获也不检查输出内容，属纯冒烟测试；若 printwcs 输出错误内容（本 PR 的主题就是改进输出）不会有任何回归保护。",
+        "evidence": "test 函数体内仅有 h = get_pkg_data_contents(...); w = wcs.WCS(h); w.printwcs() 两次，无 assert/capsys 检查输出。",
+        "severity": "中",
+        "confidence": "中",
+        "cause": "测试意图仅\"确保不抛异常\"，未验证行为正确性。",
+        "fix": "使用 capsys 捕获 stdout，断言输出非空且包含关键 WCS 信息（如投影类型/CRVAL 等），或对打印结果做基本结构断言。",
+        "engine": "host",
+        "sample_id": "astropy__astropy-2457"
+      },
+      {
+        "loc": "astropy/wcs/tests/test_wcs.py:565",
+        "desc": "顶层函数 test_printwcs 前只有 1 个空行，不符合 PEP8/astropy 代码规范（顶层定义间需 2 个空行），flake8 会报 E302。",
+        "evidence": "diff 中在 assert_allclose(200, y1, 1e-3) 后仅新增了一个空行 '+' 紧跟 '+def test_printwcs():'。",
+        "severity": "低",
+        "confidence": "中",
+        "cause": "提交时遗漏 PEP8 空行规范。",
+        "fix": "在 def test_printwcs(): 前补一个空行，保证与上一个顶层函数间有两个空行。",
+        "engine": "host",
+        "sample_id": "astropy__astropy-2457"
+      }
+    ],
+    "astropy__astropy-2775": [],
+    "astropy__astropy-3096": [
+      {
+        "loc": "astropy/tests/pytest_plugins.py:419",
+        "desc": "diff 删除了原先用 imp.get_suffixes() 跳过扩展模块（.so/.pyd）的循环及其“Ignore extension modules”注释，但替换实现的行未在材料中体现；若新逻辑不再忽略扩展模块，--open-files 测试会把被运行时导入却永不关闭的扩展模块误报为未关闭文件。",
+        "evidence": "hunk 中可见 `-for suffix, mode, filetype in imp.get_suffixes():` 与 `-if mapping[b'n'].decode(fsencoding).endswith(suffix):`，紧随其后的 + 行（hunk 头 +416,12 暗示有 12 行新增）在材料中缺失，无法确认新实现保留了扩展模块过滤。",
+        "severity": "中",
+        "confidence": "中",
+        "cause": "用 importlib 重写后缀判断时，若只替换了 get_suffixes() 调用而未同步保留“跳过扩展模块”的过滤语义，会改变 _get_open_file_list() 的判定范围。",
+        "fix": "确认新实现仍通过 importlib.machinery.EXTENSION_SUFFIXES（或等价逻辑）排除扩展模块；在 PR 说明或补充测试中验证 --open-files 在存在已导入 .so 时不误报。",
+        "engine": "host",
+        "sample_id": "astropy__astropy-3096"
+      },
+      {
+        "loc": ".travis.yml:61",
+        "desc": "新增了 python 2.7 的 `test --open-files` 作业，但本 PR 同时新增 `import importlib`；importlib.machinery（含 EXTENSION_SUFFIXES）在 Python 2.7 中并不存在，若新逻辑无条件使用 importlib.machinery 分支，该 2.7 作业会报错/失败。",
+        "evidence": "diff 增加 `+import importlib`，并在 `.travis.yml` 增加 `- python: 2.7 env: SETUP_CMD='test --open-files'`，两者组合在 py2.7 上存在 importlib.machinery 不可用的兼容风险。",
+        "severity": "中",
+        "confidence": "低",
+        "cause": "importlib.machinery 仅自 Python 3.3 起提供；跨版本代码若未按 sys.version_info 分流，py2.7 会 AttributeError/ImportError。",
+        "fix": "在 py2 上回退使用 imp.get_suffixes()，py3 使用 importlib.machinery；或增加 try/except 兼容分支，并由新增的 py2.7 --open-files 作业验证通过。",
+        "engine": "host",
+        "sample_id": "astropy__astropy-3096"
+      }
+    ],
+    "astropy__astropy-3128": [
+      {
+        "loc": "docs/development/workflow/development_workflow.rst:36",
+        "desc": "新增句子“Choose an issue labeled \"effort-low\" or \"effort-medium\", these are expected...”存在逗号拼接（comma splice），两个独立分句仅用逗号连接，语法不规范。",
+        "evidence": "+code. Choose an issue labeled \"effort-low\" or \"effort-medium\", these are",
+        "severity": "低",
+        "confidence": "高",
+        "cause": "两个独立分句之间缺少分号或句号，直接用逗号连接。",
+        "fix": "将逗号改为分号或句号，例如：Choose an issue labeled \"effort-low\" or \"effort-medium\"; these are expected to take a few hours to a few days to address.",
+        "engine": "host",
+        "sample_id": "astropy__astropy-3128"
+      }
+    ],
+    "astropy__astropy-3129": [
+      {
+        "loc": "docs/development/ccython.rst:54",
+        "desc": "重写后的文档句子存在语法错误：\"In this cases\" 单复数不一致，应为 \"In these cases\"。",
+        "evidence": "新增行：\"import until the build phase has completed. In this cases, the\"。",
+        "severity": "低",
+        "confidence": "高",
+        "cause": "修改句子时保留了指示代词 this，而其后名词 cases 为复数，未同步调整。",
+        "fix": "将 \"In this cases\" 改为 \"In these cases\"。",
+        "engine": "host",
+        "sample_id": "astropy__astropy-3129"
+      }
+    ],
+    "astropy__astropy-3953": [],
+    "astropy__astropy-3977": [
+      {
+        "loc": "astropy/table/tests/test_init_table.py:400",
+        "desc": "新增测试没有覆盖既无 names 也无 dtype 的空表回归场景，而本 PR 恰好修改了该分支。",
+        "evidence": "test_data_none_with_cols 的 kwargs 只有 names 或 dtype 组合，缺少 `{}`；同时 table.py 删除了 `if names is None: return  # Empty table` 的提前返回。",
+        "severity": "低",
+        "confidence": "高",
+        "cause": "修改了 `data is None` 且 `names is None` 的空表初始化路径，但没有用测试固定 `Table()` 仍应创建空表的行为。",
+        "fix": "在循环中加入 `{}` 用例，或单独断言 `t = table_type(); assert t.colnames == []; assert len(t) == 0`。",
+        "engine": "host",
+        "sample_id": "astropy__astropy-3977"
+      }
+    ],
+    "astropy__astropy-4114": [
+      {
+        "loc": "astropy/table/table_helpers.py:97",
+        "desc": "改为依赖数据数组的默认 dtype 来获得 64 位结果，但数据创建处（可见为 np.arange(1, size + 1, dtype=int)）及移除 dtype=kind 后均未显式指定 np.int64/np.float64，故并非在所有平台上都能保证 64 位。",
+        "evidence": "diff 中 'i' 分支仍使用 dtype=int（平台相关），并删除了 Column(data, dtype=kind) 改为 Column(data)；在 32 位平台上 int/arange 默认为 int32，最终列仍可能是 int32，与 info.py 文档中固定的 int64/float64 不一致。",
+        "severity": "低",
+        "confidence": "低",
+        "cause": "未显式指定 64 位 dtype，依赖平台相关的默认整数类型。",
+        "fix": "在构造数据时显式使用 dtype=np.int64（整数）与 np.float64（浮点），或按数据类型分支处理，以确保持续为 64 位。",
+        "engine": "host",
+        "sample_id": "astropy__astropy-4114"
+      }
+    ],
+    "astropy__astropy-4136": [
+      {
+        "loc": "docs/development/affiliated-packages.rst:511",
+        "desc": "新增文本引用了交叉引用 `:ref:`virtual-envs``，但未在该 PR 中确认此标签确实存在（实际文档标签可能拼作 `virtual_envs` 或其它形式）。若标签名不一致，Sphinx 构建会产生未解析引用警告，开启 nitpicky 时甚至构建失败。",
+        "evidence": "新增行 \"up virtual environments, see :ref:`virtual-envs`, but for the sake of example\"",
+        "severity": "低",
+        "confidence": "低",
+        "cause": "直接写入 :ref: 标签而未核对被引用文档 virtual_envs 页面中 `.. _xxx:` 标签的确切拼写。",
+        "fix": "在 docs/development/virtual_envs.rst 中确认存在对应的 label（如 `.. _virtual-envs:`）；若拼写不同则改为实际标签名。",
+        "engine": "host",
+        "sample_id": "astropy__astropy-4136"
+      },
+      {
+        "loc": "docs/development/affiliated-packages.rst:515",
+        "desc": "示例使用 `source activate` / `source deactivate`，这是旧版 conda 的 bash 专用写法，在 Windows 上无法使用；新版 conda 推荐 `conda activate <env>` / `conda deactivate`。作为面向多平台读者的通用发布说明，可能造成误导。",
+        "evidence": "新增行 \"source activate myaffilpkg_rel_test\" 与 \"source deactivate\"",
+        "severity": "低",
+        "confidence": "中",
+        "cause": "照搬某平台特定/过时的 conda 激活命令作为通用示例。",
+        "fix": "明确标注为 bash/旧版 conda 语法，或改用 `conda activate <env>`/`conda deactivate` 并补充 Windows 下的对应命令。",
+        "engine": "host",
+        "sample_id": "astropy__astropy-4136"
+      },
+      {
+        "loc": "docs/development/affiliated-packages.rst:516",
+        "desc": "示例使用 `python setup.py install`，该方式已被官方弃用，且在源码目录会生成 build/、*.egg-info 等中间文件（随后又需 `git clean -fxd` 清理）。用 `pip install .` 更符合当前惯例。",
+        "evidence": "新增行 \"python setup.py install\"",
+        "severity": "低",
+        "confidence": "中",
+        "cause": "沿用旧的 setuptools 安装方式。",
+        "fix": "改为 `pip install .`（或注明两者等价），并相应调整后续清理/发布的说明。",
+        "engine": "host",
+        "sample_id": "astropy__astropy-4136"
+      }
+    ],
+    "astropy__astropy-4570": [
+      {
+        "loc": "astropy/modeling/core.py:1090",
+        "desc": "coords 参数文档把输入坐标描述为单个 array，并用 ``self(coords)`` 表示模型求值，容易误导多输入/多维模型用户；旧文档使用的是复数 coordinate arrays。",
+        "evidence": "新增行：``An array to be used to translate from the model's input coordinates`` 与 `` ``self(coords)`` yields the same shape as ``out``.``；被删除旧行：``Coordinate arrays mapping to ``arr``, such that``。",
+        "severity": "中",
+        "confidence": "中",
+        "cause": "改写 coords 说明时丢失了 coordinate arrays/元组语义，且未按多输入模型的调用方式描述求值表达式。",
+        "fix": "改为 coordinate arrays（或 tuple）描述，并将 ``self(coords)`` 改为 ``self(*coords)``；同时说明 out 省略时通常由 coords 的坐标数组形状推断返回数组形状。",
+        "engine": "host",
+        "sample_id": "astropy__astropy-4570"
+      },
+      {
+        "loc": "astropy/modeling/core.py:1097",
+        "desc": "文档中有连续两个空格的小笔误：``if  ``out`` is not ``None````。",
+        "evidence": "新增行：``The model added to ``out`` if  ``out`` is not ``None``, or else a``。",
+        "severity": "低",
+        "confidence": "高",
+        "cause": "手工编辑文档时多输入了一个空格。",
+        "fix": "将 ``if  ``out```` 改为 ``if ``out````。",
+        "engine": "host",
+        "sample_id": "astropy__astropy-4570"
+      }
+    ],
+    "astropy__astropy-4736": [
+      {
+        "loc": "astropy/coordinates/funcs.py:209",
+        "desc": "get_moon 计算 moon_p/moon_v 时，对带有单位且为数组的表达式调用 float()，运行时必然抛出 TypeError，导致新函数不可用。",
+        "evidence": "moon_p = float((const.M_moon+const.M_earth)/const.M_moon)*emb_p - \\\n             float(const.M_earth/const.M_moon*earth_p)\n（moon_v 的对应行同样写法）",
+        "severity": "高",
+        "confidence": "高",
+        "cause": "float() 只能转换无量纲标量；earth_p/earth_v 是 numpy 数组，且 const.M_earth/const.M_moon*earth_p 带有 AU 单位，不能直接转成 Python float。",
+        "fix": "先提取质量比为标量再与数组相乘，例如：mass_ratio = ((const.M_moon + const.M_earth) / const.M_moon).value；earth_ratio = (const.M_earth / const.M_moon).value；moon_p = mass_ratio * emb_p - earth_ratio * earth_p；moon_v 同理。",
+        "engine": "host",
+        "sample_id": "astropy__astropy-4736"
+      }
+    ],
+    "astropy__astropy-4984": [
+      {
+        "loc": "astropy/coordinates/baseframe.py:1044",
+        "desc": "在命中组件名分支中，仅通过访问 self.data 产生副作用来抛出异常，没有 return，也没有显式抛出。代码注释表明这是有意为之，但若 data 属性（或子类行为）在未来/某些情况下不抛出异常，__getattr__ 会隐式返回 None，导致访问组件名却静默返回 None，属于隐蔽且脆弱的控制流。",
+        "evidence": "if attr in self.representation_component_names.keys():\n    # this raises the \"no data\" error by design ...\n    self.data\nelse:\n    raise AttributeError(...)",
+        "severity": "低",
+        "confidence": "中",
+        "cause": "依赖属性访问的副作用抛错，没有把“异常一定被抛出/一定返回”的意图显式表达，函数在该分支缺少 return/raise。",
+        "fix": "改为显式获取并返回，或显式抛出：例如 `return self.data[attr]` 需要确认 data 行为；或保留副作用但加注释后显式收尾，如先 `self.data` 再 `raise`（或统一交给 self.data 抛错并补 `return None  # unreachable` 以表明意图），避免隐式返回 None。",
+        "engine": "host",
+        "sample_id": "astropy__astropy-4984"
+      },
+      {
+        "loc": "astropy/coordinates/baseframe.py:1046",
+        "desc": "新增的 else 分支与上方已有的 AttributeError 抛出逻辑重复了同一段错误信息字符串格式化代码，未复用，后续修改错误信息时容易漏改一处导致不一致。",
+        "evidence": "1037-1038: raise AttributeError(\"'{0}' object has no attribute '{1}'\".format(...))\n1046-1047: raise AttributeError(\"'{0}' object has no attribute '{1}'\".format(...))",
+        "severity": "低",
+        "confidence": "高",
+        "cause": "为避免改动既有逻辑，直接复制了上面的错误信息构造代码。",
+        "fix": "将该错误信息构造提取为局部变量/私有方法（如 self._attribute_error(attr)），两处复用；或调整外层判断顺序，使 _data is None 且非组件名时自然落到统一的 AttributeError 分支。",
+        "engine": "host",
+        "sample_id": "astropy__astropy-4984"
+      }
+    ],
+    "astropy__astropy-5020": [
+      {
+        "loc": "astropy/io/fits/header.py:1521",
+        "desc": "新增的 remove 参数使用内建名 all，作为公共 API 参数会遮蔽 Python 内建函数 all，降低可读性并限制方法内部直接使用内建 all()，后续也更难更名。",
+        "evidence": "def remove(self, keyword, ignore_missing=False, all=False):",
+        "severity": "中",
+        "confidence": "高",
+        "cause": "使用内建函数名 all 作为参数名。",
+        "fix": "将参数重命名为 remove_all（或 remove_all_instances），并同步更新 docstring、CHANGES 中的两条新增功能/API 变更条目以及测试调用。",
+        "engine": "host",
+        "sample_id": "astropy__astropy-5020"
+      },
+      {
+        "loc": "CHANGES.rst:211",
+        "desc": "新增 CHANGES 条目将 Header.remove 写成了模块级函数 astropy.io.fits.header.remove()，但 remove 是 Header 的方法，文档中的对象路径错误；下一条 all 条目也有同样问题。",
+        "evidence": "A new optional argument ``ignore_missing`` is added to ``astropy.io.fits.header.remove()``.",
+        "severity": "低",
+        "confidence": "高",
+        "cause": "CHANGES 中方法路径书写错误。",
+        "fix": "改为 ``astropy.io.fits.header.Header.remove()`` 或 ``Header.remove``，并同步修正 all 条目的相同路径。",
+        "engine": "host",
+        "sample_id": "astropy__astropy-5020"
+      }
+    ]
+  },
+  "errors": [],
+  "unparsed": [
+    "astropy__astropy-1526"
+  ],
+  "metas": [
+    {
+      "sample_id": "astropy__astropy-187",
+      "task_id": null,
+      "diff_chars": 13576,
+      "truncated": false
+    },
+    {
+      "sample_id": "astropy__astropy-228",
+      "task_id": null,
+      "diff_chars": 1151,
+      "truncated": false
+    },
+    {
+      "sample_id": "astropy__astropy-323",
+      "task_id": null,
+      "diff_chars": 7193,
+      "truncated": false
+    },
+    {
+      "sample_id": "astropy__astropy-417",
+      "task_id": null,
+      "diff_chars": 3893,
+      "truncated": false
+    },
+    {
+      "sample_id": "astropy__astropy-573",
+      "task_id": null,
+      "diff_chars": 1478,
+      "truncated": false
+    },
+    {
+      "sample_id": "astropy__astropy-629",
+      "task_id": null,
+      "diff_chars": 2922,
+      "truncated": false
+    },
+    {
+      "sample_id": "astropy__astropy-692",
+      "task_id": null,
+      "diff_chars": 2112,
+      "truncated": false
+    },
+    {
+      "sample_id": "astropy__astropy-1020",
+      "task_id": null,
+      "diff_chars": 843,
+      "truncated": false
+    },
+    {
+      "sample_id": "astropy__astropy-1134",
+      "task_id": null,
+      "diff_chars": 30147,
+      "truncated": true
+    },
+    {
+      "sample_id": "astropy__astropy-1199",
+      "task_id": null,
+      "diff_chars": 4637,
+      "truncated": false
+    },
+    {
+      "sample_id": "astropy__astropy-1312",
+      "task_id": null,
+      "diff_chars": 1510,
+      "truncated": false
+    },
+    {
+      "sample_id": "astropy__astropy-1357",
+      "task_id": null,
+      "diff_chars": 942,
+      "truncated": false
+    },
+    {
+      "sample_id": "astropy__astropy-1569",
+      "task_id": null,
+      "diff_chars": 1713,
+      "truncated": false
+    },
+    {
+      "sample_id": "astropy__astropy-1796",
+      "task_id": null,
+      "diff_chars": 30147,
+      "truncated": true
+    },
+    {
+      "sample_id": "astropy__astropy-2213",
+      "task_id": null,
+      "diff_chars": 2031,
+      "truncated": false
+    },
+    {
+      "sample_id": "astropy__astropy-2444",
+      "task_id": null,
+      "diff_chars": 2667,
+      "truncated": false
+    },
+    {
+      "sample_id": "astropy__astropy-2457",
+      "task_id": null,
+      "diff_chars": 863,
+      "truncated": false
+    },
+    {
+      "sample_id": "astropy__astropy-2775",
+      "task_id": null,
+      "diff_chars": 689,
+      "truncated": false
+    },
+    {
+      "sample_id": "astropy__astropy-3096",
+      "task_id": null,
+      "diff_chars": 1292,
+      "truncated": false
+    },
+    {
+      "sample_id": "astropy__astropy-3128",
+      "task_id": null,
+      "diff_chars": 1337,
+      "truncated": false
+    },
+    {
+      "sample_id": "astropy__astropy-3129",
+      "task_id": null,
+      "diff_chars": 6251,
+      "truncated": false
+    },
+    {
+      "sample_id": "astropy__astropy-3953",
+      "task_id": null,
+      "diff_chars": 1748,
+      "truncated": false
+    },
+    {
+      "sample_id": "astropy__astropy-3977",
+      "task_id": null,
+      "diff_chars": 2636,
+      "truncated": false
+    },
+    {
+      "sample_id": "astropy__astropy-4114",
+      "task_id": null,
+      "diff_chars": 1343,
+      "truncated": false
+    },
+    {
+      "sample_id": "astropy__astropy-4136",
+      "task_id": null,
+      "diff_chars": 2533,
+      "truncated": false
+    },
+    {
+      "sample_id": "astropy__astropy-4570",
+      "task_id": null,
+      "diff_chars": 2496,
+      "truncated": false
+    },
+    {
+      "sample_id": "astropy__astropy-4736",
+      "task_id": null,
+      "diff_chars": 3249,
+      "truncated": false
+    },
+    {
+      "sample_id": "astropy__astropy-4984",
+      "task_id": null,
+      "diff_chars": 3245,
+      "truncated": false
+    },
+    {
+      "sample_id": "astropy__astropy-5020",
+      "task_id": null,
+      "diff_chars": 3694,
+      "truncated": false
+    }
+  ]
+}
