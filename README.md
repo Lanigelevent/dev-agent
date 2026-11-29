@@ -4,7 +4,7 @@
 [![CI](https://github.com/Lanigelevent/dev-agent/actions/workflows/self-check.yml/badge.svg)](https://github.com/Lanigelevent/dev-agent/actions/workflows/self-check.yml)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
-**版本 2.109.0** ｜ Python 治理壳 **≥3.11，纯标准库** ｜ 引擎层 **3.12 `.venv`** ｜ Windows / Linux
+**版本 2.110.0** ｜ Python 治理壳 **≥3.11，纯标准库** ｜ 引擎层 **3.12 `.venv`** ｜ Windows / Linux
 
 > **创建日期**：2026-10-24 ｜ **当前状态**：维护中
 > **所有者**：总监 + 迭代官 ｜ **主导模式**：参考

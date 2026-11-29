@@ -55,19 +55,19 @@ LANG = _GRAMMARS["python"]   # 兼容旧引用（单语言时代的公开常量�
 DEF_KINDS = set(_DEF_KINDS["python"])
 
 
-def _walk(node):
+def _walk(node: object) -> str:
     """深度优先遍历（tree-sitter 0.26：grammar_name 取语法名）。"""
     yield node
     for child in node.children:
         yield from _walk(child)
 
 
-def _lang_for(path):
+def _lang_for(path: str) -> str | None:
     """路径 → 语言名（EXT_LANG）；不支持的扩展名返回 None。"""
     return EXT_LANG.get(Path(path).suffix.lower())
 
 
-def _def_name(node):
+def _def_name(node: object) -> str | None:
     """定义节点 → 名字：优先 name 字段，兜底首个标识符子节点。"""
     field = node.child_by_field_name("name")
     if field is not None:
@@ -78,7 +78,7 @@ def _def_name(node):
     return None
 
 
-def _source_files(repo):
+def _source_files(repo: Path) -> list:
     """仓库内受支持的源码文件 → [(Path, 相对 posix 路径)]（按路径排序）。
 
     目录级剪枝 SKIP_DIRS（node_modules 里 .ts 很多，不能遍历完再逐文件过滤）；
@@ -103,14 +103,14 @@ def _source_files(repo):
     return out
 
 
-def _emit(obj):
+def _emit(obj: dict) -> None:
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8")
     print(json.dumps(obj, ensure_ascii=False, indent=2))
 
 
-def build_map(repo, max_files=300):
+def build_map(repo: Path, max_files: int = 300) -> dict:
     parsers = {}
     files = {}
     symbol_defs = {}   # name -> [{file, kind, line}]
@@ -166,7 +166,7 @@ def build_map(repo, max_files=300):
     return {"files": files, "ranked_symbols": ranked, "scanned": scanned}
 
 
-def render_material(repo_map, max_chars):
+def render_material(repo_map: dict, max_chars: int = 300) -> str:
     """把地图渲染成给 LLM 的紧凑材料（预算内）。"""
     lines = ["## 仓库符号地图（按被引用热度排序）"]
     used = len(lines[0])
@@ -208,7 +208,7 @@ _TOKEN_PATTERNS = (
 )
 
 
-def extract_keywords(text, max_tokens=120):
+def extract_keywords(text: str, max_tokens: int = 120) -> list:
     """从任务文本抽取候选关键词（按特异性排序：代码片段 > 驼峰 > 点号 > 下划线）。
 
     只做「抽取」，是否命中由 rank_candidates 判定——抽错的词自然落选。
@@ -243,7 +243,8 @@ def extract_keywords(text, max_tokens=120):
     return tokens[:max_tokens]
 
 
-def rank_candidates(repo_map, keywords, limit=8, min_score=2):
+def rank_candidates(repo_map: dict, keywords: list,
+                    limit: int = 8, min_score: int = 2) -> list:
     """按关键词给候选文件打分排序。
 
     打分：3=文件里定义了该符号；2=关键词精确等于路径段；1=子串命中（噪声大，
@@ -290,7 +291,7 @@ def rank_candidates(repo_map, keywords, limit=8, min_score=2):
     return out[:limit]
 
 
-def render_candidates(candidates):
+def render_candidates(candidates: list) -> str:
     """候选文件段落（放在材料最前，绕开按字母序的截断）。"""
     if not candidates:
         return ""
@@ -315,8 +316,9 @@ STOPWORDS = {
 }
 
 
-def scan_candidates(repo, keywords, limit=8, max_files=4000, min_len=4,
-                    generic_files=40):
+def scan_candidates(repo: Path, keywords: list, limit: int = 8,
+                    max_files: int = 4000, min_len: int = 4,
+                    generic_files: int = 40) -> list:
     """按关键词直扫仓库找候选文件（不依赖符号地图的 300 文件上限）。
 
     动机（round-19 实测）：build_map 只扫前 300 个 .py（django 的
@@ -403,7 +405,7 @@ def scan_candidates(repo, keywords, limit=8, max_files=4000, min_len=4,
     return out[:limit]
 
 
-def merge_candidates(*groups, limit=8):
+def merge_candidates(*groups: list, limit: int = 8) -> list:
     """合并多路候选（地图命中 + 全文扫描），按分数去重排序。"""
     merged = {}
     for group in groups:
@@ -428,7 +430,7 @@ def merge_candidates(*groups, limit=8):
 GRAPH_MAX_FILE_BYTES = 512 * 1024
 
 
-def _package_dotted(root, rel):
+def _package_dotted(root: Path, rel: str) -> str | None:
     """文件所在包的点分名列表（向上走 __init__.py 链；无包则为空）。"""
     p = Path(rel)
     cur = (Path(root) / p).parent
@@ -439,7 +441,7 @@ def _package_dotted(root, rel):
     return list(reversed(names))
 
 
-def _module_names(root, rel):
+def _module_names(root: Path, rel: str) -> list:
     """一个文件可能被 import 的点分名（包名链 + 仓库根相对名兜底）。"""
     p = Path(rel)
     names = set()
@@ -455,8 +457,8 @@ def _module_names(root, rel):
     return names
 
 
-def build_import_graph(repo, max_files=4000,
-                       max_file_bytes=GRAPH_MAX_FILE_BYTES):
+def build_import_graph(repo: Path, max_files: int = 4000,
+                       max_file_bytes: int = GRAPH_MAX_FILE_BYTES) -> dict:
     """扫仓库构建文件级 import 图（无向）→ {files, adj, edges, scanned}。
 
     只取模块顶层 import（函数内 import 罕见且不影响「文件相关性」判断），
@@ -524,7 +526,9 @@ def build_import_graph(repo, max_files=4000,
             "edges": edges, "scanned": len(files)}
 
 
-def personalized_pagerank(graph, seeds, alpha=0.85, iters=30, tol=1e-8):
+def personalized_pagerank(graph: dict, seeds: list,
+                          alpha: float = 0.85, iters: int = 30,
+                          tol: float = 1e-8) -> dict:
     """个性化 PageRank（seed 分布为重启分布），返回 {file: mass}。"""
     files = graph.get("files") or []
     adj = graph.get("adj") or {}
@@ -556,8 +560,10 @@ def personalized_pagerank(graph, seeds, alpha=0.85, iters=30, tol=1e-8):
     return r
 
 
-def graph_rank(graph, candidates, keywords=None, limit=6, score_scale=6.0,
-               test_penalty=0.7, min_ratio=0.02):
+def graph_rank(graph: dict, candidates: list,
+               keywords: list | None = None, limit: int = 6,
+               score_scale: float = 6.0, test_penalty: float = 0.7,
+               min_ratio: float = 0.02) -> list:
     """按图传播质量补充候选文件 → [{file, score, hits:["图传播"], loc}]。
 
     种子 = 现有候选文件 + 路径段精确命中关键词的文件（后者让「扫描零命中但
@@ -617,7 +623,7 @@ def graph_rank(graph, candidates, keywords=None, limit=6, score_scale=6.0,
 _TS_PARSERS = {}
 
 
-def _parser_for(lang):
+def _parser_for(lang: str) -> object | None:
     """按语言名取（并缓存）tree-sitter 解析器。"""
     parser = _TS_PARSERS.get(lang)
     if parser is None:
@@ -625,12 +631,12 @@ def _parser_for(lang):
     return parser
 
 
-def _py_parser():
+def _py_parser() -> object:
     """Python 解析器（兼容旧引用；新代码用 _parser_for(lang)）。"""
     return _parser_for("python")
 
 
-def _first_error_node(node):
+def _first_error_node(node: object) -> object | None:
     if node.type == "ERROR" or getattr(node, "is_missing", False):
         return node
     for child in node.children:
@@ -641,7 +647,7 @@ def _first_error_node(node):
     return None
 
 
-def syntax_issues(worktree, rel_paths):
+def syntax_issues(worktree: Path, rel_paths: list) -> list:
     """编辑过的源码文件语法树校验 → [{code:"syntax_error", detail}]。
 
     支持 .py/.ts/.tsx/.js/.jsx/.mjs/.cjs/.go（round-59 起），其余扩展名跳过。
@@ -692,7 +698,8 @@ def syntax_issues(worktree, rel_paths):
     return issues
 
 
-def extract_window(text, keywords, max_chars=3000, context=80):
+def extract_window(text: str, keywords: list,
+                   max_chars: int = 3000, context: int = 80) -> str:
     """按关键词提取文件窗口（命中行 ±context 行），并附模块 docstring。
 
     动机（round-19）：read 动作此前只给文件头 3000 字，目标函数常常在
@@ -746,7 +753,7 @@ def extract_window(text, keywords, max_chars=3000, context=80):
 SPAN_MAX_LINES = 400
 
 
-def slice_lines(text, start, end=None):
+def slice_lines(text: str, start: int, end: int | None = None) -> str:
     """按 1 基闭区间行号取切片，逐行带行号前缀（模型可据此再取相邻段）。
 
     round-69 结构改造（open 坑：read 取窗恒取文件头，深文件段不可达）：
@@ -778,7 +785,7 @@ def slice_lines(text, start, end=None):
     return body
 
 
-def extract_symbol_span(text, symbol):
+def extract_symbol_span(text: str, symbol: str) -> str | None:
     """按符号锚定取窗：class/def <symbol> 定义行起，到同级或更低缩进为止。
 
     round-69 结构改造：词法缩进法（Python 语义；无 tree-sitter 依赖），
@@ -816,13 +823,13 @@ def extract_symbol_span(text, symbol):
     return body
 
 
-def _stem_matches(stem, file_stem):
+def _stem_matches(stem: str, file_stem: str) -> bool:
     """测试文件名与目标模块名的命中判定（test_x / x_test / tests 同名）。"""
     return (stem in file_stem
             or file_stem.replace("test_", "").replace("_test", "") == stem)
 
 
-def module_ref(repo, rel_path):
+def module_ref(repo: Path, rel_path: str) -> str | None:
     """模块的**引用形状**：(点分路径, 所在包点分路径, 模块名)；无模块名时 None。
 
     为什么要向上走 `__init__.py` 链而不是拿仓库根当包根：matplotlib 的包在 `lib/`
@@ -848,7 +855,7 @@ def module_ref(repo, rel_path):
     return "%s.%s" % (head, stem), head, stem
 
 
-def _root_tests_dir(repo):
+def _root_tests_dir(repo: Path) -> Path | None:
     """仓库的测试根：优先根下 tests/，其次最浅的 <pkg>/tests/。
 
     django 的布局是 `tests/<app>/test_*.py`，模块路径（django/db/migrations/
@@ -868,7 +875,8 @@ def _root_tests_dir(repo):
     return best
 
 
-def _snippet(path, root, max_chars, marker=""):
+def _snippet(path: Path, root: Path, max_chars: int,
+             marker: str = "") -> str | None:
     try:
         text = path.read_text(encoding="utf-8", errors="replace")
     except OSError:
@@ -877,7 +885,8 @@ def _snippet(path, root, max_chars, marker=""):
                                      text[:max_chars])
 
 
-def find_sibling_test_paths(repo, rel_path, limit=2, content_fallback=True):
+def find_sibling_test_paths(repo: Path, rel_path: str, limit: int = 2,
+                            content_fallback: bool = True) -> list:
     """三路取邻近测试的**路径**，返回 [(Path, marker)]（不读片段）。
 
     与 `find_sibling_tests` 共用同一套取舍（A 名字 / B 路径段 / C 内容兜底，
@@ -999,7 +1008,8 @@ def find_sibling_test_paths(repo, rel_path, limit=2, content_fallback=True):
     return out
 
 
-def find_sibling_tests(repo, rel_path, limit=2, max_chars=1500):
+def find_sibling_tests(repo: Path, rel_path: str, limit: int = 2,
+                       max_chars: int = 1500) -> dict:
     """找目标模块的邻近测试文件，返回片段（供材料附在代码窗口后）。
 
     动机（round-20）：issue 文本常不含「非法入参该抛错还是该求值」这类边界
@@ -1018,7 +1028,7 @@ def find_sibling_tests(repo, rel_path, limit=2, max_chars=1500):
     return "\n".join(snippets)
 
 
-def main():
+def main() -> int:
     parser = argparse.ArgumentParser(description="仓库地图（tree-sitter）")
     parser.add_argument("--repo", required=True)
     parser.add_argument("--max-chars", dest="max_chars", type=int, default=6000)

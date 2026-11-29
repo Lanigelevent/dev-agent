@@ -2165,3 +2165,7 @@
 - 类型注解第二批：engines/astgrep_adapter.py 13 函数全量返回注解（行为中性，14 测+67 子测绿）；累计 27 函数（provider 14 + astgrep 13）。
 - 季度对账收敛：评测口径 0.42% / host unavailable / gate 证据——各项与本轮快照一致，零漂移；季度对账顺延至依赖锚点 r250。
 - **light 单跑全绿 316.96 秒**（`logs/suite-r247-run1.log`，895 passed + 2 skip）。台账 277 / open 10 / closed 243 / archived 24。
+### 5.211 round-248（v2.110.0）：类型注解第三批——核心引擎四件全量
+- ruff_adapter.py 11 函数 + libcst_adapter.py 19 函数 + repo_map.py 31 函数 = 61 函数注解（行为中性）；累计 **88 函数**（provider 14 + astgrep 13 + ruff 11 + libcst 19 + repo_map 31）。
+- 全部经编译 + 引擎面/agent 面/门禁面 136 测全绿（行为级反向验证=零回归）。
+- **full 双跑 342.36/306.84 秒**（`logs/suite-r248-run1/2.log`，895 passed + 2 skip ×2 双绿）。台账 277 / open 10 / closed 243 / archived 24。

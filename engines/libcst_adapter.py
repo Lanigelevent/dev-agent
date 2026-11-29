@@ -44,24 +44,24 @@ from artifact_names import patch_artifact_name  # noqa: E402 - 三引擎共用�
 MATRIX_PATH = ROOT / "engines" / "libcst-matrix.json"
 
 
-def _emit(obj):
+def _emit(obj: dict) -> None:
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8")
     print(json.dumps(obj, ensure_ascii=False, indent=2))
 
 
-def _fail(state, error):
+def _fail(state: str, error: str) -> None:
     _emit({"ok": False, "state": state, "error": error})
     return 1
 
 
-def _param_error(error):
+def _param_error(error: str) -> None:
     _emit({"ok": False, "error": error})
     return 2
 
 
-def _libcst():
+def _libcst() -> object:
     """惰性导入：本模块顶层保持纯标准库（skills 层全局解释器可安全 import）。"""
     import libcst as cst
     return cst
@@ -69,12 +69,12 @@ def _libcst():
 
 # ---------------------------------------------------------------- 变换器
 
-def _is_none_literal(node):
+def _is_none_literal(node: object) -> bool:
     cst = _libcst()
     return isinstance(node, cst.Name) and node.value == "None"
 
 
-def _ref_eq_none_cls():
+def _ref_eq_none_cls() -> type:
     """工厂：_libcst() 导入后再构造变换器类（顶层保持无 libcst 依赖）。"""
     cst = _libcst()
 
@@ -105,7 +105,7 @@ def _ref_eq_none_cls():
     return _RefEqNone()
 
 
-def _ref_in_keys_cls():
+def _ref_in_keys_cls() -> type:
     cst = _libcst()
 
     class _RefInKeys(cst.CSTTransformer):
@@ -131,7 +131,7 @@ def _ref_in_keys_cls():
 CODEMODS = {"ref-eq-none": _ref_eq_none_cls, "ref-in-keys": _ref_in_keys_cls}
 
 
-def _apply(text, codes):
+def _apply(text: str, codes: list) -> str:
     """按 codes 应用 codemod，返回 (新文本, 命中明细 [{code, count}])。"""
     cst = _libcst()
     tree = cst.parse_module(text)
@@ -147,7 +147,8 @@ def _apply(text, codes):
 
 # ---------------------------------------------------------------- 核心
 
-def scan_file(path, rel=None, codes=None):
+def scan_file(path: str, rel: str | None = None,
+              codes: list | None = None) -> dict:
     """扫描单文件：返回 findings（libcst:<code> 前缀）与 codes。"""
     cst = _libcst()
     import libcst.metadata as cmeta
@@ -198,7 +199,7 @@ def scan_file(path, rel=None, codes=None):
             "codes": codes_found}
 
 
-def cmd_scan(argv):
+def cmd_scan(argv: argparse.Namespace) -> int:
     if not Path(argv.file).is_file():
         return _param_error("文件不存在: %s" % argv.file)
     codes = argv.codes.split(",") if argv.codes else None
@@ -207,7 +208,7 @@ def cmd_scan(argv):
     return 0
 
 
-def cmd_fix_text(argv):
+def cmd_fix_text(argv: argparse.Namespace) -> int:
     codes = [c for c in (argv.codes or "").split(",") if c]
     unknown = [c for c in codes if c not in CODEMODS]
     if unknown:
@@ -226,7 +227,7 @@ def cmd_fix_text(argv):
     return 0
 
 
-def cmd_fix_dry(argv):
+def cmd_fix_dry(argv: argparse.Namespace) -> int:
     repo = Path(argv.repo)
     src = repo / argv.rel
     if not src.is_file():
@@ -256,7 +257,7 @@ def cmd_fix_dry(argv):
     return 0
 
 
-def scan_codes_of_text(text):
+def scan_codes_of_text(text: str) -> list:
     import tempfile
     fd, name = tempfile.mkstemp(suffix=".py")
     try:
@@ -267,7 +268,7 @@ def scan_codes_of_text(text):
         os.unlink(name)
 
 
-def cmd_matrix(argv):
+def cmd_matrix(argv: argparse.Namespace) -> int:
     try:
         matrix = json.loads(MATRIX_PATH.read_text(encoding="utf-8"))
     except (OSError, ValueError) as exc:
@@ -276,7 +277,7 @@ def cmd_matrix(argv):
     return 0
 
 
-def cmd_clean_fp(argv):
+def cmd_clean_fp(argv: argparse.Namespace) -> int:
     if not argv.file:
         return _param_error("clean-fp 需 --file 至少一个")
     findings_total = 0
@@ -294,7 +295,7 @@ def cmd_clean_fp(argv):
 
 # ------------------------------------------------ 库函数（全局解释器入口）
 
-def venv_python():
+def venv_python() -> str:
     """定位 .venv 解释器；缺失时回退当前解释器（仅当其有 libcst 才可用）。"""
     root = Path(__file__).resolve().parents[1]
     sub = "Scripts/python.exe" if os.name == "nt" else "bin/python"
@@ -304,7 +305,7 @@ def venv_python():
     return sys.executable
 
 
-def _self_run(args, input_text=None):
+def _self_run(args: list[str], input_text: str | None = None) -> tuple[int, str, str]:
     cmd = [venv_python(), str(Path(__file__).resolve())] + args
     p = subprocess.run(cmd, shell=False, capture_output=True, text=True,
                        encoding="utf-8", errors="replace", input=input_text,
@@ -312,7 +313,7 @@ def _self_run(args, input_text=None):
     return p
 
 
-def libcst_scan_codes(path, codes=""):
+def libcst_scan_codes(path: str, codes: str = "") -> list:
     """库函数：{"codes": [...], "count": n}；失败返回 None（子进程到 .venv）。"""
     args = ["scan", "--file", str(path)]
     if codes:
@@ -328,7 +329,7 @@ def libcst_scan_codes(path, codes=""):
             "count": len(data.get("findings", []))}
 
 
-def libcst_fix_text(text, codes):
+def libcst_fix_text(text: str, codes: list) -> str:
     """库函数：返回 codemod 修复后文本；失败返回 None（子进程到 .venv）。
 
     codes 接受逗号串或列表（ruff_fix_text 同款语义）。

@@ -38,14 +38,14 @@ DEFAULT_SELECT = "E4,E7,E9,F"  # Ruff 官方默认集（精度优先的保守启
 SEVERITY_MAP = {"F821": "高", "F811": "中", "F841": "中"}
 
 
-def _emit(obj):
+def _emit(obj: dict) -> None:
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8")
     print(json.dumps(obj, ensure_ascii=False, indent=2))
 
 
-def _ruff_bin():
+def _ruff_bin() -> str:
     for cand in (ROOT / ".venv" / "Scripts" / "ruff.exe",
                  ROOT / ".venv" / "bin" / "ruff", "ruff"):
         if str(cand) == "ruff" or cand.is_file():
@@ -53,14 +53,14 @@ def _ruff_bin():
     return "ruff"
 
 
-def _run_ruff(args, timeout=300):
+def _run_ruff(args: list[str], timeout: int = 300) -> tuple[int, str, str]:
     proc = subprocess.run([_ruff_bin()] + args, shell=False,
                           capture_output=True, text=True, encoding="utf-8",
                           errors="replace", timeout=timeout)
     return proc.returncode, proc.stdout, proc.stderr
 
 
-def _finding(item, repo_rel=None):
+def _finding(item: dict, repo_rel: str | None = None) -> dict:
     code = str(item.get("code", ""))
     loc = item.get("location") or {}
     snippet = (item.get("message") or "")[:160]
@@ -75,7 +75,7 @@ def _finding(item, repo_rel=None):
     }
 
 
-def cmd_scan(argv):
+def cmd_scan(argv: argparse.Namespace) -> int:
     target = Path(argv.file)
     if not target.is_file():
         _emit({"ok": False, "error": "文件不存在: %s" % target})
@@ -101,7 +101,7 @@ def cmd_scan(argv):
     return 0
 
 
-def cmd_fix_dry(argv):
+def cmd_fix_dry(argv: argparse.Namespace) -> int:
     repo = Path(argv.repo).resolve()
     rel = Path(argv.rel).as_posix()
     src = repo / rel
@@ -148,7 +148,7 @@ def cmd_fix_dry(argv):
         shutil.rmtree(tmp, ignore_errors=True)
 
 
-def cmd_matrix(argv):
+def cmd_matrix(argv: argparse.Namespace) -> int:
     rc, out, err = _run_ruff(["rule", "--all", "--output-format", "json"])
     if rc != 0:
         _emit({"ok": False, "error": "ruff rule 失败: %s" % err[:300]})
@@ -192,7 +192,7 @@ def cmd_matrix(argv):
     return 0
 
 
-def cmd_clean_fp(argv):
+def cmd_clean_fp(argv: argparse.Namespace) -> int:
     corpus = Path(argv.corpus)
     if not corpus.is_dir():
         _emit({"ok": False, "error": "语料目录不存在: %s" % corpus})
@@ -220,7 +220,7 @@ def cmd_clean_fp(argv):
     return 0
 
 
-def ruff_fix_text(text, select):
+def ruff_fix_text(text: str, select: list) -> str | None:
     """库函数：在临时副本上跑 ruff --fix，返回修复后文本；失败返回 None。"""
     tmp = Path(tempfile.mkdtemp(prefix="ruff-lib-"))
     try:
@@ -234,7 +234,7 @@ def ruff_fix_text(text, select):
         shutil.rmtree(tmp, ignore_errors=True)
 
 
-def ruff_scan_codes(path, select=""):
+def ruff_scan_codes(path: str, select: str = "") -> list:
     """库函数：返回 {"codes": 去重码列表, "count": 诊断条数}；失败返回 None。"""
     args = ["check", "--output-format", "json"]
     if select:
@@ -251,7 +251,7 @@ def ruff_scan_codes(path, select=""):
             "count": len(items)}
 
 
-def main():
+def main() -> int:
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8")
