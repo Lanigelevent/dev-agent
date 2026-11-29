@@ -1,0 +1,10 @@
+{
+  "events": [
+    {
+      "category": "confirmation",
+      "description": "依赖刷新第十九跑只读探测：11 直接依赖零漂移（与 r236 同形），hypothesis 传递升级按先例拒绝；不提前，下一锚点约 r258",
+      "source": "round-250",
+      "type": "confirmation"
+    }
+  ]
+}

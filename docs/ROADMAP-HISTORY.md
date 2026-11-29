@@ -2176,3 +2176,7 @@
 - 1/12 样本不可解析（AA-Factory）如实记零；68 findings 中 9 样本有 golden 命中（grounded）。
 - API key 仅走环境变量，不入仓不入日志（硬约束 5）。
 - **full 双跑 286.95/282.35 秒**（`logs/suite-r249-run1/2.log`，895 passed + 2 skip ×2 双绿）。台账 277 / open 10 / closed 243 / archived 24。
+### 5.213 round-250（v2.111.0 不增版本）：依赖刷新第十九跑裁定——不提前（零代码 light）
+- uv 只读探测 11 直接依赖零新增直接漂移（hypothesis 6.170.24 传递升级按 r220/r226/r230 先例拒绝）；与 r236 探测结果完全一致。
+- 不提前执行刷新；下一锚点约 r258。
+- **light 单跑全绿 302.97 秒**（`logs/suite-r250-run1.log`，895 passed + 2 skip）。台账 277 / open 10 / closed 243 / archived 24。

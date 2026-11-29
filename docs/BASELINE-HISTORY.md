@@ -2423,3 +2423,4 @@ v2.4.0）：version 升 **2.4.0**（bump-version 单命令），测试 **609
 2026-11-28 round-244 收尾（v2.107.0）：version 升 **2.107.0**（bump-version 单命令），契约 **894 不变**、脚本 **93 不变**、工具 **16 不变**；astgrep×3 runner 根因修复（子进程编码三层钉死）+ coverage-gate 阻断面恢复。
 2026-11-28 round-246 收尾（v2.108.0）：version 升 **2.108.0**（bump-version 单命令），契约 **894→897**（+3：TestLedgerTokenize 短名令牌化回归）、脚本 **93 不变**、工具 **16 不变**；test_runner_e2e runner 根因修复（8.3 短名令牌化 _path_variants）。
 2026-11-29 round-248 收尾（v2.110.0）：version 升 **2.110.0**（bump-version 单命令），契约 **897 不变**、脚本 **93 不变**、工具 **16 不变**；类型注解第三批（ruff 11 + libcst 19 + repo_map 31 = 61 函数）。
+2026-11-29 round-249 收尾（v2.111.0）：version 升 **2.111.0**（bump-version 单命令），契约 **897 不变**、脚本 **93 不变**、工具 **16 不变**；宿主臂实证突破（DeepSeek flash recall/precision 0.8182，D-053 口径翻正）。
