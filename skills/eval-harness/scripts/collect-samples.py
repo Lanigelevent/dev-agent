@@ -25,7 +25,7 @@ import sys
 from pathlib import Path
 
 
-def locate_agent_json(explicit=None):
+def locate_agent_json(explicit: str | None = None) -> Path | None:
     """定位 agent.json：显式参数 > CWD > 项目根（脚本位置上溯）。找不到返回 None。"""
     candidates = []
     if explicit:
@@ -38,7 +38,7 @@ def locate_agent_json(explicit=None):
     return None
 
 
-def load_args(explicit=None):
+def load_args(explicit: str | None = None) -> dict:
     """读取 agent.json 的 args；找不到返回空 dict 与 None 来源。"""
     p = locate_agent_json(explicit)
     if not p:

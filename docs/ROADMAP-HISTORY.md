@@ -2180,3 +2180,7 @@
 - uv 只读探测 11 直接依赖零新增直接漂移（hypothesis 6.170.24 传递升级按 r220/r226/r230 先例拒绝）；与 r236 探测结果完全一致。
 - 不提前执行刷新；下一锚点约 r258。
 - **light 单跑全绿 302.97 秒**（`logs/suite-r250-run1.log`，895 passed + 2 skip）。台账 277 / open 10 / closed 243 / archived 24。
+### 5.214 round-251（v2.110.0 不增版本）：coverage 恢复阻断 + 注解第四批 + 基线重录（零代码 light）
+- coverage-gate 恢复阻断：astgrep×3 + runner_e2e 双根因修复经 runner 实证后，workflow 从 continue-on-error 改回 blocking（注释更新为 r251 实证凭据）。
+- 注解第四批：runner.py 9 函数 + 七副本 locate_agent_json/load_args/redact 统一注解（副本分叉 Q2 修齐）；swrenbench-import.py fingerprint 变更 → precision-gate record-baseline 重录。
+- **light 单跑全绿 267.46 秒**（`logs/suite-r251-run1.log`，895 passed + 2 skip）。台账 277 / open 10 / closed 243 / archived 24。

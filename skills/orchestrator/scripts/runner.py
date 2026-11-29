@@ -45,7 +45,7 @@ SECRET_PATTERNS = [
 ]
 
 
-def redact(text):
+def redact(text: str) -> str:
     """密钥形态统一脱敏为 <redacted>。"""
     if not text:
         return text
@@ -104,7 +104,7 @@ LEDGER_DETERMINISTIC = {
 OBSERVATION_CAP = 200000
 
 
-def load_event_ledger():
+def load_event_ledger() -> object | None:
     """进程内加载 event-ledger 模块（治理壳 stdlib）；失败返回 None，评审降级不阻塞。"""
     path = ROOT / "skills/production-guardrails/scripts/event-ledger.py"
     try:
@@ -116,7 +116,7 @@ def load_event_ledger():
         return None
 
 
-def locate_agent_json(explicit=None):
+def locate_agent_json(explicit: str | None = None) -> Path | None:
     """定位 agent.json：显式参数 > CWD > 项目根（脚本位置上溯）。找不到返回 None。"""
     candidates = []
     if explicit:
@@ -129,7 +129,7 @@ def locate_agent_json(explicit=None):
     return None
 
 
-def load_args(explicit=None):
+def load_args(explicit: str | None = None) -> dict:
     """读取 agent.json 的 args；找不到返回空 dict 与 None 来源。"""
     p = locate_agent_json(explicit)
     if not p:
@@ -141,7 +141,7 @@ def load_args(explicit=None):
     return dict(data.get("args") or {}), str(p)
 
 
-def _run_json(argv_list, stdin=None):
+def _run_json(argv_list: list[str], stdin: str | None = None) -> tuple[int, dict | None, str]:
     """以纯参数列表执行子进程并解析 stdout JSON；shell 恒为 False。"""
     if not isinstance(argv_list, list) or not all(isinstance(c, str) for c in argv_list):
         raise TypeError("命令必须是字符串参数列表")
@@ -153,20 +153,20 @@ def _run_json(argv_list, stdin=None):
         return p.returncode, None, p.stderr
 
 
-def _git(repo, git_args):
+def _git(repo: str, git_args: list[str]) -> tuple[int, str]:
     p = subprocess.run(["git", "-C", str(repo)] + git_args, shell=False,
                        capture_output=True, text=True, encoding="utf-8", errors="replace")
     return p.returncode, p.stdout.strip()
 
 
-def _emit(obj):
+def _emit(obj: dict) -> None:
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8")
     print(json.dumps(obj, ensure_ascii=False, indent=2))
 
 
-def _windows(diff_text, pad=WINDOW_PAD):
+def _windows(diff_text: str, pad: int = WINDOW_PAD) -> list:
     """按 hunk 截材料窗口：返回 [(new_lineno, line)]，只含 + 行与上下文行。"""
     out = []
     newln = 0
@@ -1070,7 +1070,7 @@ class Runner:
                 "gates": self.gates}
 
 
-def main():
+def main() -> int:
     parser = argparse.ArgumentParser(description="评审编排器（0-10 步代码化）")
     parser.add_argument("--repo", help="被审仓库路径")
     parser.add_argument("--range", dest="rev_range", help="变更范围 A..B")

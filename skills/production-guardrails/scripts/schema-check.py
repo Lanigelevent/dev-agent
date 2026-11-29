@@ -39,7 +39,7 @@ SECRET_PATTERNS = [
 ]
 
 
-def redact(text):
+def redact(text: str) -> str:
     """密钥形态统一脱敏为 <redacted>。"""
     if not text:
         return text

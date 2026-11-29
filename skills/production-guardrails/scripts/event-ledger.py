@@ -67,7 +67,7 @@ SECRET_KEY_RE = re.compile(
     r"(?i)^(api[_-]?key|secret|token|password|passwd|authorization|access[_-]?token)$")
 
 
-def redact(text):
+def redact(text: str) -> str:
     """密钥形态统一脱敏为 <redacted>。"""
     if not text:
         return text

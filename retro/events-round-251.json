@@ -1,0 +1,10 @@
+{
+  "events": [
+    {
+      "category": "confirmation",
+      "description": "coverage-gate 恢复阻断（双根因 runner 实证凭据）+ runner.py 9 函数注解 + 七副本 locate_agent_json/load_args/redact 统一注解（副本分叉 Q2 修齐）+ precision-gate 基线重录（fingerprint 翻新）",
+      "source": "round-251 注解第四批",
+      "type": "confirmation"
+    }
+  ]
+}

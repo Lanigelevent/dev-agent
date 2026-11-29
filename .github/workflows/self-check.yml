@@ -74,9 +74,8 @@ jobs:
       - name: Skill 触发词覆盖度体检
         run: python skills/self-iteration/scripts/trigger-audit.py --skills-root skills --probes skills/self-iteration/probes.json --self-check --cross
       - name: 覆盖率基线对账（仅 windows-latest × 3.12，基线平台对齐）
-        # r245：astgrep×3 已根因修复（编码三层钉死，runner 实证通过）；test_runner_e2e
-        # 又现 runner 差异——诊断步采证中，测量面恢复阻断待采证后逐个收口。
-        continue-on-error: true
+        # r251 恢复阻断：astgrep×3（r244 编码三层钉死）+ runner_e2e（r246 短名令牌化）
+        # 双根因修复均经 runner 实证（r246b CI run coverage PASS + e2e passed）。
         if: matrix.os == 'windows-latest' && matrix.python-version == '3.12'
         run: python skills/self-iteration/scripts/coverage-gate.py check --root .
       - name: 凭据形态扫描
