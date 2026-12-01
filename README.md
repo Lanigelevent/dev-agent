@@ -87,11 +87,11 @@ Primary documentation is Chinese; this section is the maintained English entry p
 | 维度 | 现值 | 权威出处 |
 |---|---|---|
 | 版本号（唯一源） | `2.105.0` | [.zcode-plugin/plugin.json](.zcode-plugin/plugin.json)；`pyproject.toml` / MCP `serverInfo.version` / 本页 / [BASELINE.md](BASELINE.md) 同步 |
-| 契约测试 | **897 项**（895 passed + 2 skipped） | `python -m unittest discover -s tests`；最近实跑 `logs/suite-r246-run1.log`（`logs/suite-r246-run1.log`） |
+| 契约测试 | **906 项**（904 passed + 2 skipped） | `python -m unittest discover -s tests`；最近实跑 [logs/suite-r252-run1.log](logs/suite-r252-run1.log) |
 | 治理壳 | **13 个技能 × 93 个脚本** | `skills/`，计数由 `doc-freshness.py` 对账 |
 | MCP 服务器 | **16 个工具**（含异步 `submit/status/cancel/purge`） | `mcp/review_mcp.py`，stdio JSON-RPC 2.0（协议 2025-06-18） |
 | 引擎矩阵 | Ruff **973/482/250**、ast-grep **29/2/2**、LibCST **2/2/2** | `engines/*-matrix.json`，落盘产物逐项比对 |
-| 坑台账 | **277 条，open 10 / closed 243 / archived 24** | `retro/pitfalls.json`，`retro-ledger.py` 机械维护 |
+| 坑台账 | **277 条，open 5 / closed 248 / archived 24** | `retro/pitfalls.json`，`retro-ledger.py` 机械维护 |
 | 评审精度基线 | ReviewBench deterministic precision **0.6667**（地板 0.65，n=12 小样本） | `skills/eval-harness/precision-baseline.json` |
 | 评测口径 | agent 侧 **20/20**；对外硬规则臂 **0.42%**；宿主评审臂 **recall 0.8182 / precision 0.8182**（DeepSeek flash，n=12，r249 实证翻正）；部分口径与 blocked 单列 | [docs/PROGRESS.md](docs/PROGRESS.md)、[docs/DECISIONS.md](docs/DECISIONS.md) |
 | 最近发布 | tag `v2.101.0` 已签发；release-gate 七项全绿 | `reports/release-gate/2.101.0/release-gate.json` |
@@ -347,7 +347,7 @@ ReviewBench、SWRBench、CVEfixes、精度与成本归一）；所有结论都�
 
 1. **需要真实模型 Key 吗？** 确定性评审链不需要；宿主/LLM 臂与报告生成需要你自己的端点。
 2. **能直接自动合并修复吗？** 不能，修复分支永不自动合并，落盘必须人工批准书 + 五道闸。
-3. **SWRBench 的 0.42% 是什么？** 38 条硬规则臂的 point_recall（3/713），是唯一对外数字；宿主臂 unavailable。
+3. **SWRBench 的 0.42% 是什么？** 38 条硬规则臂的 point_recall（3/713），是唯一对外数字；宿主臂经 r249 实证翻正为 available（ReviewBench n=12 recall/precision 0.8182，DeepSeek flash），见 [reports/host-arm-r249/report.md](reports/host-arm-r249/report.md)。
 4. **评测数字会被编造吗？** 必须带 n 值、判分口径、blocked 与部分口径；样本上限不外推能力。
 5. **Windows / Linux 都支持吗？** 双平台矩阵在册；Docker / 远程档需目标环境，本地只验证接口契约。
 
