@@ -2032,7 +2032,8 @@
       "root_cause": "runner 环境与本地/克隆在 ast-grep 规则命中面的未定差异（覆盖门测量前置 pytest 使测量作废连锁红）",
       "countermeasure": "按移植任务口径将 coverage-gate 步移出阻断面（continue-on-error，注释带诊断指针）；astgrep×3 runner 诊断登记 r241 条目 204①；断言本体未删（本地照常跑）",
       "source": "round-241 CI 规范化收尾",
-      "status": "open"
+      "status": "closed",
+      "closure_note": "结案验收（r253）：根因=r244 astgrep 子进程 cp1252 编码（见 5ce55126cca0）；本地 pytest tests/test_scripts_engines.py -k AstgrepSecurity/AstgrepQuality/AstgrepPractice 3/3 绿（r253 复跑，连同 runner_e2e/LedgerTokenize 共 11 passed）；公开仓 run #35/#38/#40 smoke 全绿、#43 仅 coverage 步红，astgrep×3 自 r244 起未再出现；r251 coverage 阻断面恢复。"
     },
     {
       "id": "3fdf00e1fd6b",
@@ -2041,7 +2042,8 @@
       "root_cause": "event-ledger.tokenize 的路径形态变体缺失（8.3 短名）；本地 TEMP 无短名别名故不可复现",
       "countermeasure": "_path_variants()（ctypes GetShort/GetLongPathNameW 双向互转，nt 守卫）+ _path_pattern 组合正则；本地双形态验证全过 + TestLedgerTokenize 三测回归",
       "source": "round-246 runner_e2e 根因修复",
-      "status": "open"
+      "status": "closed",
+      "closure_note": "结案验收（r253）：_path_variants 修复提交 r246；tests/test_scripts_selfiter.py::test_runner_e2e 与 TestLedgerTokenize 共 3 测绿（r253 复跑）；公开仓 #43 windows×3.12 job 的 e2e 步绿、仅 coverage 步红（workflow 注释引 r246b CI run）。"
     },
     {
       "id": "414a3d5f26f0",
@@ -2060,7 +2062,8 @@
       "root_cause": "coverage 测量面（test_scripts_*.py 全量集成）在 CI runner 上有未逐一定位的环境敏感测；runner 自身子进程编码已钉（utf-8 两处），e2e 具体断点待采证",
       "countermeasure": "诊断步模式固化为 CI 常设（采证→定位→修复→恢复阻断的循环）；runner 子进程编码纪律已在 r244 修复并入册",
       "source": "round-245 CI 收口",
-      "status": "open"
+      "status": "closed",
+      "closure_note": "结案验收（r253）：coverage-gate 步 r251 恢复阻断面（workflow 注释引 r246b CI run coverage PASS + e2e passed）；r253 发布闸双跑（unittest 全量 898 项，logs/suite-r253-run1/2.log）含全部 coverage 测量面用例两轮全绿；r253 本地 coverage-gate check 复跑两次受阻于与本坑无关的新环境条件——本机代理 fake-ip DNS 使 docker.1ms.run 解析到 198.18.0.0/15 保留段、SSRF 闸正确拒绝（闸行为正确的实弹证明，详见 reports/quarterly-audit-r253.md §6），该条件不影响 CI（真实 DNS）。"
     },
     {
       "id": "58aca3522aad",
@@ -2078,7 +2081,8 @@
       "root_cause": "engines/astgrep_adapter.py 子进程三处未钉编码：子脚本 print 中文（ensure_ascii=False）+ 子环境未设 PYTHONIOENCODING + 函数内 finally import os 使 os 成局部名（修复时踩 UnboundLocalError 一次）",
       "countermeasure": "三层修复：子脚本 reconfigure(encoding=utf-8)（S10 惯例）+ 子环境 PYTHONIOENCODING=utf-8 + os 别名 _os；本地引擎测 14/14 全绿；coverage-gate 步恢复阻断面（同轮自证）",
       "source": "round-244 astgrep 根因修复",
-      "status": "open"
+      "status": "closed",
+      "closure_note": "结案验收（r253）：三层修复提交 r244（engines/astgrep_adapter.py 子脚本 reconfigure + 子环境 PYTHONIOENCODING + os 别名）；本地三条 astgrep 契约绿（r253 复跑）；公开仓 #43 六 job 五绿、astgrep×3 不再失败。"
     },
     {
       "id": "619744008fae",
@@ -2114,7 +2118,8 @@
       "root_cause": "字节级哈希跨换行形态不健壮；写盘未钉 newline='' 使 CRLF 进入被哈希面",
       "countermeasure": "策略哈希改规范形（解码→CRLF→LF→哈希，r238）；回归测试锁定 CRLF/LF 同哈希+篡改必命中；导出脚本此后对策略面文件钉 newline",
       "source": "round-238 公开仓同步",
-      "status": "open"
+      "status": "closed",
+      "closure_note": "结案验收（r253）：策略哈希规范形提交 r238；回归 tests/test_mcp_selfscan.py::test_policy_hash_canonical_across_eol 绿（r253 复跑模块 10 passed）；公开仓 r238 后六矩阵全红清零（run #27–#29 成功）。"
     },
     {
       "id": "02dbdd04bfbf",
