@@ -252,9 +252,13 @@ class TestRepair(unittest.TestCase):
             encoding="utf-8", newline="\n")
         self.assertEqual(_git_commit_all(repo, "tests"), 0)
         _order, manifest, approval = _chain(self, repo, findings, tmp)
+        # r253：钉子进程字节码行为——本测断言「pytest 残留 __pycache__ 被报出」，
+        # 而宿主若设 PYTHONDONTWRITEBYTECODE=1 则残留不存在（空串=未设）。
+        # 环境 pin 与宿主无关 GBK 旋钮同款：测的是 fix-apply 报告机制，不是宿主配置。
+        _no_byc = {"PYTHONDONTWRITEBYTECODE": ""}
         rc, first, _, _ = test_scripts.run(
             SCRIPTS["fix-apply.py"], "--manifest", manifest, "--repo", repo,
-            "--approval", approval, "--apply")
+            "--approval", approval, "--apply", env_extra=_no_byc)
         self.assertEqual(rc, 1)
         self.assertEqual(first["state"], "ROLLED_BACK")
         # 回滚只还原**被跟踪**文件，pytest 在被审仓库里留下的 __pycache__ 是未跟踪的。
@@ -281,7 +285,7 @@ class TestRepair(unittest.TestCase):
         self.assertEqual(_git(repo, ["status", "--porcelain"])[1], "")
         rc, second, _, _ = test_scripts.run(
             SCRIPTS["fix-apply.py"], "--manifest", manifest, "--repo", repo,
-            "--approval", approval, "--apply")
+            "--approval", approval, "--apply", env_extra=_no_byc)
         self.assertEqual(rc, 1, json.dumps(second, ensure_ascii=False)[:300])
         self.assertEqual(second["state"], "ROLLED_BACK")
         latest = json.loads((tmp / "out" / "apply-log.json").read_text(

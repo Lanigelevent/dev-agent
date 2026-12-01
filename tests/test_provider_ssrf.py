@@ -143,6 +143,12 @@ class TestSSRFRedirectHandler(unittest.TestCase):
                 302, "Found", {}, "https://metadata.internal/")
 
     def test_redirect_to_public_https_allowed(self):
+        # r254：allow 路径依赖真实 DNS——fake-ip 环境跳过不假红（同上）。
+        import _scripts_common
+        if _scripts_common.fakeip_dns_active("cdn.example.com"):
+            self.skipTest("fake-ip DNS 环境本机代理：重定向目标解析为 "
+                          "198.18.0.0/15 保留段（SSRF 拒绝正确），"
+                          "CI 真实 DNS 照跑")
         handler = prov._SSRFRedirectHandler()
         req = handler.redirect_request(
             self._req("https://api.example.com/a"), None,
@@ -243,3 +249,39 @@ class TestOpenAICompleteEndpointGate(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+
+class TestChatCompletionsUrl(unittest.TestCase):
+    """r254 回归：base_url 自带路径前缀必须保留（千帆 /v2 曾被剥掉而 404）。"""
+
+    def test_url_preserves_base_path(self):
+        self.assertEqual(prov.chat_completions_url("https://api.deepseek.com"),
+                         "https://api.deepseek.com/chat/completions")
+        self.assertEqual(
+            prov.chat_completions_url("https://qianfan.baidubce.com/v2"),
+            "https://qianfan.baidubce.com/v2/chat/completions")
+        self.assertEqual(prov.chat_completions_url("https://x.example.com/v1/"),
+                         "https://x.example.com/v1/chat/completions")
+
+
+
+class TestCircuitCooldownRemaining(unittest.TestCase):
+    """r256 回归：熔断剩余冷却 helper（跑批重试的放行依据）。"""
+
+    def test_remaining(self):
+        import time as _t
+        saved = dict(prov._CIRCUIT)
+        try:
+            prov._CIRCUIT["fails"] = 0
+            self.assertEqual(prov.circuit_cooldown_remaining(), 0.0)
+            prov._CIRCUIT["fails"] = 3
+            prov._CIRCUIT["opened_at"] = _t.monotonic()
+            r = prov.circuit_cooldown_remaining()
+            self.assertGreater(r, 0.0)
+            self.assertLessEqual(r, 300.0)
+            prov._CIRCUIT["opened_at"] = _t.monotonic() - 1000
+            self.assertEqual(prov.circuit_cooldown_remaining(), 0.0)
+        finally:
+            prov._CIRCUIT.clear()
+            prov._CIRCUIT.update(saved)

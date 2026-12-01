@@ -421,3 +421,183 @@ class SwrenbenchTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+
+class TestReviewProviderErrorReason(unittest.TestCase):
+    """r254 回归：review 跑批的 provider 失败必须携带原因。
+
+    此前 errors 只记 "provider none: <sid>"，n=100 首跑 83 个 402 错误
+    全靠手动探针定位。本契约用「未配置 BASE_URL/MODEL」确定性路径
+    （不触网、不进熔断）锁住原因透传。
+    """
+
+    def test_provider_error_reason_recorded(self):
+        import subprocess
+        tmp = tmpspace.create(prefix="swr-err-")
+        self.addCleanup(tmpspace.release, tmp)
+        corpus = Path(tmp) / "corpus.jsonl"
+        sample = {"instance_id": "x__minimal-1", "repo": "x",
+                  "pr_title": "",
+                  "diffs": [{"patch": "diff --git a/m.py b/m.py\n+bunk()"}]}
+        corpus.write_text(json.dumps(sample, ensure_ascii=False) + chr(10),
+                          encoding="utf-8", newline=chr(10))
+        out = Path(tmp) / "out"
+        env = dict(os.environ)
+        env["CRA_LLM_PROVIDER"] = "openai"
+        env["REVIEW_LLM_BASE_URL"] = ""
+        env["REVIEW_LLM_MODEL"] = ""
+        env["REVIEW_LLM_API_KEY"] = ""
+        env["REVIEW_LLM_ENDPOINTS"] = ""
+        env["REVIEW_LLM_JSON_MODE"] = ""
+        env["PYTHONIOENCODING"] = "utf-8"
+        p = subprocess.run(
+            [sys.executable, str(SCRIPT), "review", "--corpus", str(corpus),
+             "--out", str(out), "--limit", "1"],
+            capture_output=True, text=True, encoding="utf-8",
+            errors="replace", timeout=60, env=env, cwd=str(ROOT))
+        self.assertEqual(p.returncode, 0, p.stderr[:400])
+        data = json.loads((out / "findings.json").read_text(encoding="utf-8"))
+        self.assertEqual(len(data["errors"]), 1, data["errors"])
+        self.assertTrue(data["errors"][0].startswith(
+            "provider none: x__minimal-1 ("), data["errors"])
+        self.assertIn("未配置", data["errors"][0], data["errors"])
+
+
+
+class TestParseHostResponseShapes(unittest.TestCase):
+    """r254 回归：宿主响应形状容忍（裸单条 finding 对象 / findings 键 / fallback 不再 NameError）。"""
+
+    def _parse(self, raw):
+        mod = _load()
+        return mod._parse_host_response(raw)
+
+    def test_shapes(self):
+        bare = json.dumps({"loc": "a.py:1", "desc": "d", "severity": "高"},
+                          ensure_ascii=False)
+        got = self._parse(bare)
+        self.assertEqual(len(got), 1, got)
+        self.assertEqual(got[0]["loc"], "a.py:1")
+        keyed = json.dumps({"findings": [{"loc": "b.py:2", "desc": "e"}]},
+                           ensure_ascii=False)
+        self.assertEqual(len(self._parse(keyed)), 1)
+        self.assertEqual(self._parse("这里没有 JSON"), None)
+        self.assertEqual(self._parse(None), None)
+        self.assertEqual(self._parse(json.dumps({"foo": 1})), None)
+        mixed = "说明：\n" + json.dumps(
+            [{"loc": "c.py:3", "desc": "f"}], ensure_ascii=False)
+        self.assertEqual(len(self._parse(mixed)), 1)
+
+
+
+class TestParseHostResponseIssuesKey(unittest.TestCase):
+    """r259 回归：第三形状 {"issues":[...]}（raw 持久化活体捕获，reparse 零配额复解 1→0）。"""
+
+    def test_issues_key_shape(self):
+        mod = _load()
+        raw = json.dumps({"issues": [
+            {"loc": "a.py:1", "desc": "d", "severity": "高"},
+            {"loc": "a.py:2", "desc": "e", "severity": "低"}]},
+            ensure_ascii=False)
+        got = mod._parse_host_response(raw)
+        self.assertEqual(len(got), 2, got)
+        self.assertEqual(got[0]["loc"], "a.py:1")
+        # 非 finding 形状的列表值不得误收
+        junk = json.dumps({"meta": [{"x": 1}]}, ensure_ascii=False)
+        self.assertEqual(mod._parse_host_response(junk), None)
+
+
+class TestParseHostResponseProse(unittest.TestCase):
+    """r256 回归：散文夹带的裸对象（reasoning 模型形状之二）必须可解析。"""
+
+    def test_prose_wrapped_bare_object(self):
+        mod = _load()
+        raw = "评审结果如下：\n" + json.dumps(
+            {"loc": "a.py:9", "desc": "越界", "severity": "高"},
+            ensure_ascii=False)
+        got = mod._parse_host_response(raw)
+        self.assertEqual(len(got), 1, got)
+        self.assertEqual(got[0]["loc"], "a.py:9")
+
+
+class TestReviewRawPersistenceAndReparse(unittest.TestCase):
+    """r256 回归：raw 持久化（openai/host 路径）+ reparse 零配额重建。"""
+
+    def test_host_roundtrip_raw_and_reparse(self):
+        import subprocess
+        tmp = tmpspace.create(prefix="swr-raw-")
+        self.addCleanup(tmpspace.release, tmp)
+        corpus = Path(tmp) / "corpus.jsonl"
+        sample = {"instance_id": "x__raw-1", "repo": "x", "pr_title": "",
+                  "diffs": [{"patch": "diff --git a/m.py b/m.py\n+bunk()"}]}
+        corpus.write_text(json.dumps(sample, ensure_ascii=False) + chr(10),
+                          encoding="utf-8", newline=chr(10))
+        out = Path(tmp) / "out"
+        env = dict(os.environ)
+        env["CRA_LLM_PROVIDER"] = "host"
+        env.pop("REVIEW_LLM_BASE_URL", None)
+        env["PYTHONIOENCODING"] = "utf-8"
+        cmd = [sys.executable, str(SCRIPT), "review", "--corpus", str(corpus),
+               "--out", str(out), "--limit", "1"]
+        p1 = subprocess.run(cmd, capture_output=True, text=True,
+                            encoding="utf-8", errors="replace",
+                            timeout=60, env=env, cwd=str(ROOT))
+        self.assertEqual(p1.returncode, 1, p1.stdout[:300])
+        first = json.loads(p1.stdout)
+        task = first["tasks"][0]
+        Path(task["response"]).write_text(
+            json.dumps([{"loc": "m.py:2", "desc": "裸调用", "severity": "中"}],
+                       ensure_ascii=False), encoding="utf-8", newline=chr(10))
+        p2 = subprocess.run(cmd, capture_output=True, text=True,
+                            encoding="utf-8", errors="replace",
+                            timeout=60, env=env, cwd=str(ROOT))
+        self.assertEqual(p2.returncode, 0, p2.stdout[:300])
+        data = json.loads((out / "findings.json").read_text(encoding="utf-8"))
+        self.assertEqual(len(data["samples"]["x__raw-1"]), 1, data["samples"])
+        raw_file = out / "llm-tasks" / "raw" / "x__raw-1.md"
+        self.assertTrue(raw_file.is_file(), "raw 未持久化")
+        p3 = subprocess.run(
+            [sys.executable, str(SCRIPT), "reparse", "--corpus", str(corpus),
+             "--out", str(out), "--limit", "1"],
+            capture_output=True, text=True, encoding="utf-8",
+            errors="replace", timeout=60, env=env, cwd=str(ROOT))
+        self.assertEqual(p3.returncode, 0, p3.stdout[:300])
+        rep = json.loads((out / "findings.json").read_text(encoding="utf-8"))
+        self.assertEqual(rep["reviewer"], "host-reparse")
+        self.assertEqual(rep["missing_raw"], [], rep["missing_raw"])
+        self.assertEqual(len(rep["samples"]["x__raw-1"]), 1)
+
+
+class TestReviewRetryErrorTag(unittest.TestCase):
+    """r256 回归：熔断/失败样本冷却重试——errors 只反映终态并带 retry-pass 标记。"""
+
+    def test_retry_pass_tag_single_entry(self):
+        import subprocess
+        tmp = tmpspace.create(prefix="swr-retry-")
+        self.addCleanup(tmpspace.release, tmp)
+        corpus = Path(tmp) / "corpus.jsonl"
+        sample = {"instance_id": "x__retry-1", "repo": "x", "pr_title": "",
+                  "diffs": [{"patch": "diff --git a/m.py b/m.py\n+bunk()"}]}
+        corpus.write_text(json.dumps(sample, ensure_ascii=False) + chr(10),
+                          encoding="utf-8", newline=chr(10))
+        out = Path(tmp) / "out"
+        env = dict(os.environ)
+        env["CRA_LLM_PROVIDER"] = "openai"
+        # 未配置路径确定性失败且不进熔断（complete 在 circuit 检查前返回）
+        env["REVIEW_LLM_BASE_URL"] = ""
+        env["REVIEW_LLM_MODEL"] = ""
+        env["REVIEW_LLM_API_KEY"] = ""
+        env["REVIEW_LLM_ENDPOINTS"] = ""
+        env["REVIEW_LLM_JSON_MODE"] = ""
+        env["PYTHONIOENCODING"] = "utf-8"
+        p = subprocess.run(
+            [sys.executable, str(SCRIPT), "review", "--corpus", str(corpus),
+             "--out", str(out), "--limit", "1"],
+            capture_output=True, text=True, encoding="utf-8",
+            errors="replace", timeout=120, env=env, cwd=str(ROOT))
+        self.assertEqual(p.returncode, 0, p.stdout[:300])
+        data = json.loads((out / "findings.json").read_text(encoding="utf-8"))
+        self.assertEqual(len(data["errors"]), 1, data["errors"])
+        self.assertTrue(data["errors"][0].startswith(
+            "provider none: x__retry-1 ("), data["errors"])
+        self.assertIn("[retry-pass 2]", data["errors"][0], data["errors"])

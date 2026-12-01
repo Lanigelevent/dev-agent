@@ -403,7 +403,7 @@ TOOLS = [
             "可重构点（ref-eq-none ==None→is None / ref-in-keys "
             "in d.keys()→in d，返回 libcst:<code> 发现）；mode=fix-dry："
             "产出 unified diff 补丁建议（不落盘）。落盘走修复链"
-            "（工单→批准书→五道闸）。需项目 .venv（libcst 依赖）。"
+            "（工单→批准书→五道闸）。优先项目 .venv，缺失回退当前解释器（需可 import libcst）。"
         ),
         "inputSchema": _obj_schema(
             "重构引擎入参",
@@ -1226,9 +1226,13 @@ def _refactor_tool(args):
             cli += ["--codes", codes]
     else:
         return _tool_error("mode 仅支持 scan|fix-dry")
-    if not VENV_PYTHON.is_file():
-        return _tool_error("重构引擎需要项目 .venv（libcst 依赖）")
-    proc = subprocess.run([str(VENV_PYTHON), str(SCRIPT_LIBCST)] + cli,
+    if VENV_PYTHON.is_file():
+        py_exe = str(VENV_PYTHON)
+    else:
+        # r253：无 .venv 时回退当前解释器（libcst_adapter venv_python 同契约）；
+        # CI 由 workflow 装依赖，nightly 全量面 refactor 不再因缺 .venv 拒服务。
+        py_exe = sys.executable
+    proc = subprocess.run([py_exe, str(SCRIPT_LIBCST)] + cli,
                           shell=False, capture_output=True, text=True,
                           encoding="utf-8", errors="replace", timeout=60,
                           cwd=str(ROOT))

@@ -247,3 +247,20 @@ def ensure_fixture():
     """每进程一次的夹具构建（共享单例：首模块构建，后续模块跳过）。"""
     if not FIXTURE.get("tmp"):
         setUpModule()
+
+
+def fakeip_dns_active(host):
+    """r254：本机代理 fake-ip DNS 探测。
+
+    域名解析到 198.18.0.0/15（RFC2544 保留段，fake-ip 模式标志，见
+    reports/quarterly-audit-r253.md §6③）时返回 True——SSRF 闸拒绝该
+    段属正确行为（fail-closed），依赖真实 DNS 的 allow 路径用例应
+    skipTest（CI 真实 DNS 照跑），不假红。
+    """
+    import socket
+    try:
+        infos = socket.getaddrinfo(host, 443, proto=socket.IPPROTO_TCP)
+    except OSError:
+        return False
+    return any(str(i[4][0]).startswith(("198.18.", "198.19."))
+               for i in infos)

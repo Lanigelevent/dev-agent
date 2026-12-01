@@ -56,7 +56,10 @@ def _prompt_fingerprints():
         if not p.is_file():
             out[rel] = "missing"
             continue
-        out[rel] = hashlib.sha256(p.read_bytes()).hexdigest()[:16]
+        # r238 同族（r253）：EOL 规范形哈希——read_text 统一换行，
+        # CRLF 检出与 LF 同指纹，跨检出形态不假 PROMPT_DRIFT；篡改仍必命中。
+        text = p.read_text(encoding="utf-8", errors="replace")
+        out[rel] = hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
     return out
 
 

@@ -226,7 +226,12 @@ def cmd_llm(argv):
 
 
 def _pytest_exe():
-    for cand in (AGENT_ROOT / ".venv" / "Scripts" / "python.exe", "py"):
+    # r253：探测顺序 .venv（win/linux）→ 当前解释器 → py 启动器。
+    # 此前无 sys.executable 回退：CI（已装 pytest 但无 .venv，ubuntu 无 py）
+    # 会误判「环境无 pytest」——nightly 全量面 testgen×4 红的根因。
+    for cand in (AGENT_ROOT / ".venv" / "Scripts" / "python.exe",
+                 AGENT_ROOT / ".venv" / "bin" / "python",
+                 sys.executable, "py"):
         target = str(cand)
         try:
             probe = subprocess.run([target, "-c", "import pytest"], shell=False,

@@ -51,6 +51,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 SELF = Path(__file__).resolve().parent
@@ -416,20 +417,47 @@ FENCE_RE = re.compile(r"^```(?:json)?|```$", re.M)
 
 
 def _parse_host_response(raw):
-    """宿主响应 → findings 列表（容忍代码栅栏，同 reviewbench-eval 口径）。"""
+    """宿主响应 → findings 列表（容忍代码栅栏，同 reviewbench-eval 口径）。
+
+    r254 形状容忍：单条 finding 的裸对象（{"loc","desc",...}）包成单元素
+    列表（qianfan-code 个人版实测形状）；带 findings 键的 dict 仍取其列表。
+    r256：散文夹带的裸对象（{...}，reasoning 模型形状之二）也提取。
+    r259：任意键名的列表值只要首元素形如 finding（desc+loc）也取——
+    实测第三形状 {"issues":[...]}（raw 持久化活体捕获后 reparse 零配额复解）。
+    其余形状维持 None。顺修 fallback 路径 obj 未绑定的 NameError。
+    """
     cleaned = FENCE_RE.sub("", (raw or "").strip()).strip()
+    obj = None
     try:
         obj = json.loads(cleaned)
     except ValueError:
         m = re.search(r"\[[\s\S]*\]", cleaned)
-        if not m:
-            return None
-        try:
-            fallback = json.loads(m.group(0))
-        except ValueError:
-            return None
+        if m:
+            try:
+                obj = json.loads(m.group(0))
+            except ValueError:
+                obj = None
+        if obj is None:
+            m2 = re.search(r"\{[\s\S]*\}", cleaned)
+            if not m2:
+                return None
+            try:
+                obj = json.loads(m2.group(0))
+            except ValueError:
+                return None
+    if isinstance(obj, dict) and "findings" in obj:
+        obj = obj["findings"]
     if isinstance(obj, dict):
-        obj = obj.get("findings")
+        for v in obj.values():
+            if (isinstance(v, list) and v and isinstance(v[0], dict)
+                    and v[0].get("desc") and "loc" in v[0]):
+                obj = v
+                break
+    if isinstance(obj, dict):
+        if obj.get("desc") and "loc" in obj:
+            obj = [obj]
+        else:
+            return None
     return obj if isinstance(obj, list) else None
 
 def cmd_review(args):
@@ -463,7 +491,16 @@ def cmd_review(args):
     max_chars = args.max_chars if args.max_chars is not None else             cfg.get("review", {}).get("max_chars", 20000)
     findings_path = out_dir / "findings.json"
     grouped, errors, unparsed, metas, tasks = {}, [], [], [], []
-    for s in samples:
+    raw_dir = out_dir / "llm-tasks" / "raw"
+    raw_dir.mkdir(parents=True, exist_ok=True)
+    errored = {}  # sid -> (reason, pass_tag)；重试成功即移除，errors 反映终态
+
+    def _safe_name(sid):
+        return re.sub(r"[^A-Za-z0-9_.-]", "_", sid)
+
+    def _review_one(s):
+        """单样本评审：成功写 grouped/metas/raw 并返回 None；
+        provider 失败返回原因文案；host pending 填 tasks 返回 "pending"。"""
         sid = s.get("instance_id", "?")
         system, user, truncated = build_review_prompt(s, max_chars)
         try:
@@ -474,17 +511,19 @@ def cmd_review(args):
                           "prompt": pending.prompt_path,
                           "response": pending.response_path,
                           "sample_id": sid})
-            if not args.all_pending:
-                break
-            continue
+            return "pending"
         if raw is None:
-            errors.append("provider none: %s" % sid)
-            continue
+            # r254：携带 provider 失败原因（402 余额/熔断/未配置等）——
+            # 此前只记 sid，诊断须再手动探针（n=100 首跑 83 错全靠探针定位）。
+            return (meta or {}).get("error", "unknown")
+        # r256：raw 持久化——openai 路径此前不落盘，unparsed 无法回溯。
+        (raw_dir / (_safe_name(sid) + ".md")).write_text(
+            raw, encoding="utf-8", newline="\n")
         items = _parse_host_response(raw)
         if items is None:
             unparsed.append(sid)
             grouped[sid] = []
-            continue
+            return None
         norm = []
         for f in items:
             if isinstance(f, dict):
@@ -494,6 +533,42 @@ def cmd_review(args):
         grouped[sid] = norm
         metas.append({"sample_id": sid, "task_id": meta.get("task_id"),
                       "diff_chars": len(user), "truncated": truncated})
+        return None
+
+    for s in samples:
+        sid = s.get("instance_id", "?")
+        reason = _review_one(s)
+        if reason == "pending":
+            if not args.all_pending:
+                break
+            continue
+        if reason is not None:
+            errored[sid] = (reason, 0)
+    # r256：熔断快失败不再烧样本——冷却后重试错误样本（最多 2 pass）；
+    # 重试成功即从 errored 移除，errors 只反映终态（不再逐 pass 追加）。
+    pending_err = [s for s in samples if s.get("instance_id", "?") in errored]
+    retry_pass = 0
+    while pending_err and retry_pass < 2 and not tasks:
+        wait = provider.circuit_cooldown_remaining()
+        if wait > 0:
+            time.sleep(min(wait + 1.0, 600.0))
+        retry_pass += 1
+        still = []
+        for s in pending_err:
+            sid = s.get("instance_id", "?")
+            reason = _review_one(s)
+            if reason == "pending":
+                break
+            if reason is None:
+                errored.pop(sid, None)
+            else:
+                errored[sid] = (reason, retry_pass)
+                still.append(s)
+        pending_err = still
+    errors.extend(
+        "provider none: %s (%s)%s" % (
+            sid, reason, " [retry-pass %d]" % tag if tag else "")
+        for sid, (reason, tag) in errored.items())
     if tasks:
         fp = findings_path
         fp.write_text(json.dumps({"reviewer": "host", "corpus": args.corpus,
@@ -522,6 +597,66 @@ def cmd_review(args):
            "findings": sum(len(v) for v in grouped.values()),
            "unparsed": len(unparsed), "errors": len(errors),
            "out": str(findings_path)})
+    return 0
+
+def cmd_reparse(args):
+    """r256：从已持久化的 raw（out_dir/llm-tasks/raw/<sid>.md）重建
+    findings.json——解析器修复后可对既有批次零配额重解；raw 缺失的
+    样本如实列入 missing_raw。
+    """
+    cp = Path(args.corpus)
+    if not cp.is_file():
+        _emit({"ok": False, "error": "slim 语料不存在: %s" % cp})
+        return 2
+    samples = []
+    with cp.open(encoding="utf-8") as f:
+        for ln in f:
+            ln = ln.strip()
+            if ln:
+                samples.append(json.loads(ln))
+    if args.stride and args.stride > 1:
+        samples = samples[::args.stride]
+    if args.limit and args.limit > 0:
+        samples = samples[:args.limit]
+    out_dir = Path(args.out)
+    raw_dir = out_dir / "llm-tasks" / "raw"
+    grouped, unparsed, metas, missing = {}, [], [], []
+    for s in samples:
+        sid = s.get("instance_id", "?")
+        safe = re.sub(r"[^A-Za-z0-9_.-]", "_", sid)
+        rf = raw_dir / (safe + ".md")
+        if not rf.is_file():
+            missing.append(sid)
+            continue
+        system, user, truncated = build_review_prompt(
+            s, args.max_chars if args.max_chars else 20000)
+        raw = rf.read_text(encoding="utf-8")
+        items = _parse_host_response(raw)
+        if items is None:
+            unparsed.append(sid)
+            grouped[sid] = []
+            continue
+        norm = []
+        for f in items:
+            if isinstance(f, dict):
+                f.setdefault("engine", "host")
+                f["sample_id"] = sid
+                norm.append(f)
+        grouped[sid] = norm
+        metas.append({"sample_id": sid, "task_id": None,
+                      "diff_chars": len(user), "truncated": truncated})
+    fp = out_dir / "findings.json"
+    fp.write_text(json.dumps(
+        {"reviewer": "host-reparse", "corpus": args.corpus,
+         "stride": args.stride, "max_chars": args.max_chars,
+         "batch_note": args.batch_note or "",
+         "samples": grouped, "errors": [], "unparsed": unparsed,
+         "metas": metas, "missing_raw": missing},
+        ensure_ascii=False, indent=2), encoding="utf-8", newline=chr(10))
+    _emit({"ok": True, "samples": len(grouped),
+           "findings": sum(len(v) for v in grouped.values()),
+           "unparsed": unparsed, "missing_raw": missing,
+           "out": str(fp)})
     return 0
 
 def cmd_judge(args):
@@ -915,6 +1050,13 @@ def main():
                        help="缺省读 eval-config.toml [review].max_chars")
     ap_re.add_argument("--all-pending", action="store_true")
     ap_re.add_argument("--batch-note", default="", help="批次依据说明（全空批次必填，D-053 门禁）")
+    ap_rp = sub.add_parser("reparse", help="r256：从持久化 raw 重建 findings.json（零配额重解）")
+    ap_rp.add_argument("--corpus", required=True)
+    ap_rp.add_argument("--out", required=True)
+    ap_rp.add_argument("--stride", type=int, default=1)
+    ap_rp.add_argument("--limit", type=int, default=0)
+    ap_rp.add_argument("--max-chars", type=int, default=None)
+    ap_rp.add_argument("--batch-note", default="")
     ap_ju = sub.add_parser("judge", help="findings → PR 级/point 级 F1（论文口径）")
     ap_ju.add_argument("--corpus", required=True)
     ap_ju.add_argument("--findings", required=True)
@@ -929,6 +1071,8 @@ def main():
         return cmd_import(args)
     if args.cmd == "review":
         return cmd_review(args)
+    if args.cmd == "reparse":
+        return cmd_reparse(args)
     if args.cmd == "judge":
         if args.match == "semantic":
             return cmd_judge_semantic(args)

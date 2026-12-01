@@ -665,6 +665,12 @@ class TestImageFetch(unittest.TestCase):
                 except ValueError:
                     raised = True
                 self.assertTrue(raised, "%s 未拒绝 %r" % (guard, host))
+        # r254：allow 路径依赖真实 DNS——本机代理 fake-ip 模式下合法
+        # 域名解析到 198.18.0.0/15，SSRF 拒绝属正确行为，跳过不假红。
+        if _scripts_common.fakeip_dns_active("docker.1ms.run"):
+            self.skipTest("fake-ip DNS 环境本机代理：合法域名解析为 "
+                          "198.18.0.0/15 保留段（SSRF 拒绝正确），"
+                          "CI 真实 DNS 照跑")
         for guard in (self.m_check_real, mp._check_mirror_host):
             try:
                 guard("docker.1ms.run")

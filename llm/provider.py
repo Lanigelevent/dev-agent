@@ -204,6 +204,24 @@ def _host_complete(system: str, user: str,
     raise HostLLMPending(tid, str(prompt), str(response))
 
 
+
+
+def chat_completions_url(base_url: str) -> str:
+    """chat/completions 完整 URL——保留 base_url 自带路径前缀。
+
+    此前硬编码根路径：百度千帆（https://qianfan.baidubce.com/v2）等
+    「路径前缀型」厂商被剥成 /chat/completions 而必 404（r254 实测）；
+    DeepSeek 等根路径端点行为不变。
+    """
+    parsed = urllib.parse.urlparse(base_url)
+    host = (parsed.hostname or "").lower()
+    port = parsed.port
+    netloc = host + (":%d" % port if port else "")
+    path = (parsed.path or "").rstrip("/")
+    return urllib.parse.urlunparse(
+        (parsed.scheme, netloc, path + "/chat/completions", "", "", ""))
+
+
 def _openai_complete(system: str, user: str, args: dict | None,
                      on_tokens: "Callable[[int], None] | None",
                      base_url: str | None = None, model: str | None = None,
@@ -221,10 +239,7 @@ def _openai_complete(system: str, user: str, args: dict | None,
     cb = _circuit_check()
     if cb is not None:
         return None, {"provider": "openai", "error": cb, "circuit": "open"}
-    port = parsed.port
-    netloc = host + (":%d" % port if port else "")
-    url = urllib.parse.urlunparse(
-        (parsed.scheme, netloc, "/chat/completions", "", "", ""))
+    url = chat_completions_url(base_url)
     body = {
         "model": model, "temperature": 0,
         "messages": [{"role": "system", "content": system},
@@ -357,6 +372,18 @@ def _circuit_check() -> str | None:
         return None
     return "熔断开启（连续 %d 次失败），冷却剩 %.0fs" % (
         _CIRCUIT["fails"], left)
+
+
+def circuit_cooldown_remaining() -> float:
+    """熔断剩余冷却秒数（0=放行）。
+
+    r256：跑批用它冷却后重试错误样本，避免快失败窗口烧掉整批
+    （r254 实测 83/100 被烧的放大效应）。
+    """
+    if _CIRCUIT["fails"] < CIRCUIT_THRESHOLD:
+        return 0.0
+    left = CIRCUIT_COOLDOWN_SECONDS - (time.monotonic() - _CIRCUIT["opened_at"])
+    return max(0.0, left)
 
 
 def _circuit_record_failure() -> None:

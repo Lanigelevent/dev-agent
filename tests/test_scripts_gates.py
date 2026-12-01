@@ -462,6 +462,45 @@ class TestPrecisionGate(unittest.TestCase):
             self.assertIn("pin 校验失败", data["error"])
 
 
+    def test_prompt_fingerprint_eol_canonical(self):
+        """r253 回归（r238 同族）：提示面指纹对 EOL 规范形。
+
+        同内容 CRLF 与 LF 文件必须同指纹；内容篡改必须命中。
+        """
+        spec = importlib.util.spec_from_file_location(
+            "precision_gate_mod", self.script)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            watched = root / "skills" / "eval-harness"
+            watched.mkdir(parents=True)
+            body = "PROMPT = '评审材料'" + chr(10)
+            lf = watched / "a_lf.py"
+            crlf = watched / "b_crlf.py"
+            lf.write_text(body, encoding="utf-8", newline=chr(10))
+            crlf.write_text(body, encoding="utf-8", newline=chr(13) + chr(10))
+            pw = watched / "prompt-watch.json"
+            pw.write_text(json.dumps({"watched": [
+                "skills/eval-harness/a_lf.py",
+                "skills/eval-harness/b_crlf.py"]}, ensure_ascii=False),
+                encoding="utf-8", newline=chr(10))
+            mod.ROOT = root
+            mod.PROMPT_WATCH = pw
+            fp = mod._prompt_fingerprints()
+            self.assertEqual(
+                fp["skills/eval-harness/a_lf.py"],
+                fp["skills/eval-harness/b_crlf.py"],
+                "同内容 CRLF/LF 必须同指纹")
+            crlf.write_text(body + "# tampered" + chr(10),
+                            encoding="utf-8", newline=chr(13) + chr(10))
+            fp2 = mod._prompt_fingerprints()
+            self.assertNotEqual(
+                fp["skills/eval-harness/a_lf.py"],
+                fp2["skills/eval-harness/b_crlf.py"],
+                "内容变化必须改指纹（反向验证）")
+
+
 class TestVerifyClosureCommands(unittest.TestCase):
     """scripts/verify-closure-commands.py —— 台账结案口径逐条实跑（round-31 第 8 项）。
 
