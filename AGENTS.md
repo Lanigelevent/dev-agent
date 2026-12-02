@@ -40,6 +40,13 @@
    `scripts/docker-mirror-probe.py`（SSRF 校验 + token/manifest/blob 分段实测，
    blob 段速度才是判死依据——manifest 可达 ≠ 镜像可拉，v1.22.0 实测教训）；
    国际直连仅作回退，且必须记录降级原因；慢即判死（缺省 2 分钟纪律），不傻等。
+9. CI 全绿 → 直接 push（2026-12-02 增补）：本会话产出已提交且 **CI/门禁验证全绿**
+   （本地守卫 + 远端 CI 终态 `conclusion=success`）时，**直接 push 到已配置远端
+   （origin/Gitea 真源），不再逐次请示、不等人工触发**。机器可读开关见
+   `agent.json` args `auto_push_on_green_ci`。三条边界不因本条放松：
+   ① 终态必须是 `conclusion=success`（`status=completed` / queued / skipped 不算）；
+   ② 对外公开仓（GitHub）写入仍走脱敏管道 `scripts/sync-public.py`，**禁止裸 push 真源**；
+   ③ 不碰会话外他人/其他会话的 ahead 提交（只推本会话产出，工作区须干净）。
 
 ## 下载策略（2026-10-24 增补；铁律见硬约束 8）
 
