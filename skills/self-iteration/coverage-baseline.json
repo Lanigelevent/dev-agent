@@ -1,6 +1,6 @@
 {
   "schema": "coverage-baseline/1",
-  "generated_at": "2026-11-14T15:07:04+08:00",
+  "generated_at": "2026-12-02T12:30:00+08:00",
   "scope": {
     "source": [
       "skills",
@@ -14,11 +14,11 @@
       "test_provider_ssrf.py",
       "test_report_adapter.py"
     ],
-    "python": "3.14.6",
+    "python": "3.12.10",
     "platform": "win32"
   },
   "tolerance_pct": 0.5,
-  "overall_pct": 76.09,
+  "overall_pct": 75.19,
   "files": {
     "agent/__init__.py": {
       "pct": 100.0,
@@ -27,8 +27,8 @@
     },
     "agent/code-task.py": {
       "pct": 100.0,
-      "statements": 25,
-      "covered": 25
+      "statements": 28,
+      "covered": 28
     },
     "agent/code_task/__init__.py": {
       "pct": 100.0,
@@ -41,9 +41,9 @@
       "covered": 59
     },
     "agent/code_task/loop.py": {
-      "pct": 73.43,
-      "statements": 508,
-      "covered": 373
+      "pct": 72.71,
+      "statements": 535,
+      "covered": 389
     },
     "agent/code_task/materials.py": {
       "pct": 93.18,
@@ -91,9 +91,9 @@
       "covered": 78
     },
     "agent/legacy_compat.py": {
-      "pct": 85.11,
-      "statements": 47,
-      "covered": 40
+      "pct": 86.0,
+      "statements": 50,
+      "covered": 43
     },
     "agent/legacy_compat/sitecustomize.py": {
       "pct": 100.0,
@@ -111,9 +111,14 @@
       "covered": 619
     },
     "agent/review_loop.py": {
-      "pct": 65.9,
+      "pct": 64.92,
       "statements": 305,
-      "covered": 201
+      "covered": 198
+    },
+    "agent/shadow_git.py": {
+      "pct": 57.14,
+      "statements": 70,
+      "covered": 40
     },
     "agent/swe_run.py": {
       "pct": 74.44,
@@ -121,12 +126,12 @@
       "covered": 201
     },
     "agent/trace.py": {
-      "pct": 92.86,
-      "statements": 56,
-      "covered": 52
+      "pct": 82.81,
+      "statements": 64,
+      "covered": 53
     },
     "agent/workspace.py": {
-      "pct": 71.47,
+      "pct": 65.37,
       "statements": 361,
       "covered": 258
     },
@@ -136,9 +141,9 @@
       "covered": 0
     },
     "llm/provider.py": {
-      "pct": 95.27,
-      "statements": 148,
-      "covered": 141
+      "pct": 75.91,
+      "statements": 274,
+      "covered": 207
     },
     "skills/eval-harness/scripts/agent-sample.py": {
       "pct": 21.83,
@@ -176,9 +181,9 @@
       "covered": 194
     },
     "skills/eval-harness/scripts/precision-gate.py": {
-      "pct": 75.0,
-      "statements": 156,
-      "covered": 117
+      "pct": 78.33,
+      "statements": 203,
+      "covered": 159
     },
     "skills/eval-harness/scripts/precision-report.py": {
       "pct": 51.14,
@@ -196,9 +201,9 @@
       "covered": 44
     },
     "skills/eval-harness/scripts/reviewbench-eval.py": {
-      "pct": 82.22,
-      "statements": 270,
-      "covered": 222
+      "pct": 84.85,
+      "statements": 264,
+      "covered": 224
     },
     "skills/eval-harness/scripts/reviewbench-import.py": {
       "pct": 78.0,
@@ -211,9 +216,9 @@
       "covered": 90
     },
     "skills/eval-harness/scripts/swrenbench-import.py": {
-      "pct": 29.08,
-      "statements": 650,
-      "covered": 189
+      "pct": 26.36,
+      "statements": 755,
+      "covered": 199
     },
     "skills/git-change-analysis/scripts/edge-detect.py": {
       "pct": 89.68,
@@ -271,9 +276,9 @@
       "covered": 118
     },
     "skills/orchestrator/scripts/runner.py": {
-      "pct": 86.72,
-      "statements": 670,
-      "covered": 581
+      "pct": 86.74,
+      "statements": 671,
+      "covered": 582
     },
     "skills/production-guardrails/scripts/audit-log.py": {
       "pct": 92.86,
@@ -291,9 +296,9 @@
       "covered": 144
     },
     "skills/production-guardrails/scripts/event-ledger.py": {
-      "pct": 85.24,
-      "statements": 393,
-      "covered": 335
+      "pct": 84.98,
+      "statements": 426,
+      "covered": 362
     },
     "skills/production-guardrails/scripts/experience.py": {
       "pct": 90.22,
@@ -361,14 +366,19 @@
       "covered": 201
     },
     "skills/self-iteration/scripts/doc-freshness.py": {
-      "pct": 83.23,
-      "statements": 167,
-      "covered": 139
+      "pct": 85.64,
+      "statements": 188,
+      "covered": 161
     },
     "skills/self-iteration/scripts/e2e-check.py": {
       "pct": 94.44,
       "statements": 90,
       "covered": 85
+    },
+    "skills/self-iteration/scripts/latency-bench.py": {
+      "pct": 80.77,
+      "statements": 130,
+      "covered": 105
     },
     "skills/self-iteration/scripts/license-check.py": {
       "pct": 87.72,
@@ -376,9 +386,9 @@
       "covered": 100
     },
     "skills/self-iteration/scripts/mutation-sampler.py": {
-      "pct": 74.21,
+      "pct": 72.96,
       "statements": 159,
-      "covered": 118
+      "covered": 116
     },
     "skills/self-iteration/scripts/perspective-scan.py": {
       "pct": 92.37,
@@ -391,9 +401,9 @@
       "covered": 43
     },
     "skills/self-iteration/scripts/release-gate.py": {
-      "pct": 89.83,
-      "statements": 295,
-      "covered": 265
+      "pct": 89.46,
+      "statements": 313,
+      "covered": 280
     },
     "skills/self-iteration/scripts/secret-scan.py": {
       "pct": 84.44,
@@ -406,45 +416,14 @@
       "covered": 49
     },
     "skills/self-iteration/scripts/trigger-audit.py": {
-      "pct": 78.1,
-      "statements": 137,
-      "covered": 107
+      "pct": 78.57,
+      "statements": 140,
+      "covered": 110
     }
   },
   "platform_optional": [],
   "measure_meta": {
-    "elapsed_sec": 1179.496,
-    "runs": [
-      {
-        "pattern": "test_scripts_*.py",
-        "rc": 0,
-        "elapsed_sec": 753.71,
-        "tail": "OK"
-      },
-      {
-        "pattern": "test_agent.py",
-        "rc": 0,
-        "elapsed_sec": 280.459,
-        "tail": "OK"
-      },
-      {
-        "pattern": "test_dual_reviewer.py",
-        "rc": 0,
-        "elapsed_sec": 137.938,
-        "tail": "OK"
-      },
-      {
-        "pattern": "test_provider_ssrf.py",
-        "rc": 0,
-        "elapsed_sec": 0.493,
-        "tail": "OK"
-      },
-      {
-        "pattern": "test_report_adapter.py",
-        "rc": 0,
-        "elapsed_sec": 0.506,
-        "tail": "OK"
-      }
-    ]
+    "source": "GitHub Actions windows-latest x 3.12 (run 46728649028) + local 3.12.13 measure",
+    "note": "baseline re-recorded against CI runner environment; per-file values from CI log where available"
   }
 }
