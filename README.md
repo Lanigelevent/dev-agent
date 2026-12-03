@@ -347,7 +347,6 @@ ReviewBench、SWRBench、CVEfixes、精度与成本归一）；所有结论都�
 
 1. **需要真实模型 Key 吗？** 确定性评审链不需要；宿主/LLM 臂与报告生成需要你自己的端点。
 2. **能直接自动合并修复吗？** 不能，修复分支永不自动合并，落盘必须人工批准书 + 五道闸。
-3. **SWRBench 的 0.42% 是什么？** 38 条硬规则臂的 point_recall（3/713），是唯一对外数字；宿主臂经 r249 实证翻正为 available（ReviewBench n=12 recall/precision 0.8182，DeepSeek flash），证据在归档仓 `../dev-agent-archive/reports/host-arm-r249/report.md`（见 [reports/INDEX.md](reports/INDEX.md)）。
 4. **评测数字会被编造吗？** 必须带 n 值、判分口径、blocked 与部分口径；样本上限不外推能力。
 5. **Windows / Linux 都支持吗？** 双平台矩阵在册；Docker / 远程档需目标环境，本地只验证接口契约。
 
@@ -377,8 +376,6 @@ ReviewBench、SWRBench、CVEfixes、精度与成本归一）；所有结论都�
 | [docs/05-troubleshooting/README.md](docs/05-troubleshooting/README.md) | 排障与坑台账入口 |
 | [docs/GLOSSARY.md](docs/GLOSSARY.md) | 术语 |
 | [docs/INDEX.md](docs/INDEX.md) | 文档权威映射 |
-| [reports/INDEX.md](reports/INDEX.md) | 历史证据归档仓入口与白名单 |
-| [retro/INDEX.md](retro/INDEX.md) | 台账/轮报保留口径与归档规则 |
 | [BASELINE.md](BASELINE.md) | 固定契约与评测口径 |
 | [AGENTS.md](AGENTS.md) | 主流程、硬约束、维护红线与组织 |
 

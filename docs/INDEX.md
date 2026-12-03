@@ -59,10 +59,10 @@
 | 06 运维 | [06-operations/README.md](06-operations/README.md) | 命令风险、使用与配置、开源跟踪 |
 | 07 任务 | [07-tasks/README.md](07-tasks/README.md) | 路线与待办权威指针 |
 | 08 记忆 | [08-memory/INDEX.md](08-memory/INDEX.md) | 高频上下文与取数命令 |
-| [ARCHITECTURE](ARCHITECTURE.md) | 公开仓专用文档 |
-| [CONTRIBUTING](CONTRIBUTING.md) | 公开仓专用文档 |
-| [OPERATIONS](OPERATIONS.md) | 公开仓专用文档 |
-| [TESTING](TESTING.md) | 公开仓专用文档 |
-| [THIRD-PARTY](THIRD-PARTY.md) | 公开仓专用文档 |
-| [TROUBLESHOOTING](TROUBLESHOOTING.md) | 公开仓专用文档 |
-| [USAGE](USAGE.md) | 公开仓专用文档 |
+| 架构与定位 | [ARCHITECTURE.md](ARCHITECTURE.md) | 公开仓专用文档 |
+| 协作指南 | [CONTRIBUTING.md](CONTRIBUTING.md) | 公开仓专用文档 |
+| 安装配置与运维 | [OPERATIONS.md](OPERATIONS.md) | 公开仓专用文档 |
+| 测试评测与质量门禁 | [TESTING.md](TESTING.md) | 公开仓专用文档 |
+| 开源项目引用台账 | [THIRD-PARTY.md](THIRD-PARTY.md) | 公开仓专用文档 |
+| 排障手册 | [TROUBLESHOOTING.md](TROUBLESHOOTING.md) | 公开仓专用文档 |
+| 使用与接口 | [USAGE.md](USAGE.md) | 公开仓专用文档 |
