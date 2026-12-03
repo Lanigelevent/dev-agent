@@ -6,8 +6,9 @@
     发布边界（docs/DECISIONS.md D-035）的唯一机械判据。**只读检查，绝不
     创建或推送 tag**；tag 仍由人工在 main 上打。七项检查全 PASS 才输出 ok：
       [R1] version_sync：真值 .zcode-plugin/plugin.json 的 version 与
-           pyproject.toml / mcp/review_mcp.py SERVER_INFO / README 头条 /
-           docs/DEVELOPMENT.md 发布口径 / docs/BASELINE-HISTORY.md 最近一条
+           pyproject.toml / mcp/review_mcp.py SERVER_INFO / README（字面量
+           或 A-01「版本见 plugin.json」指针）/ docs/DEVELOPMENT.md 发布口径
+           / docs/BASELINE-HISTORY.md 最近一条
            「version 升」沿革一致（v1.87.0 起沿革从 BASELINE.md 分卷；
            历史文件缺失时回退 BASELINE.md），
            且形如 X.Y.Z（真值源本身必须可解析）
@@ -60,7 +61,11 @@ GATE_SCRIPTS = {
 }
 SEMVER = re.compile(r"^\d+\.\d+\.\d+$")
 TAG_RE = re.compile(r"^v\d+\.\d+\.\d+$")
+# A-01（升级手册）：README 不再手写版本字面量，改为指向 plugin.json。
+# 双形态兼容：仍存在 **版本 X.Y.Z** 时按值对账（旧形态）；否则要求版本指针。
 README_VER = re.compile(r"\*\*版本 (\d+\.\d+\.\d+)\*\*")
+# 指针形态容忍加粗/链接/纯文本三种写法，只要求「版本见 … plugin.json」同行出现
+README_VER_PTR = re.compile(r"版本见[^\n]*plugin\.json")
 MCP_VER = re.compile(r'SERVER_INFO\s*=\s*\{[^}\n]*"version"\s*:\s*"([^"]+)"')
 BASELINE_VER = re.compile(r"version 升 \*{0,2}(\d+\.\d+\.\d+)")
 DEV_VER = re.compile(r"当前\s*(\d+\.\d+\.\d+)")
@@ -146,6 +151,21 @@ def _dev_ver(text):
     return None, None, "未找到「版本唯一事实源 …（当前 X.Y.Z）」口径行"
 
 
+def _readme_ver(text):
+    """README 版本口径：字面量形态（旧）或指针形态（A-01 新）二选一。
+
+    字面量形态返回抽取的版本号，由调用方与真值对账；
+    指针形态无版本号可比，返回真值哨兵由 check_version_sync 特判。
+    """
+    m = README_VER.search(text)
+    if m:
+        return m.group(1), _line_of(text, m.start()), None
+    m2 = README_VER_PTR.search(text)
+    if m2:
+        return "@pointer", _line_of(text, m2.start()), None
+    return None, None, "README 既无 **版本 X.Y.Z** 也无「版本见 plugin.json」指针"
+
+
 def _baseline_ver(text):
     last = None
     for m in BASELINE_VER.finditer(text):
@@ -171,16 +191,23 @@ def check_version_sync(root):
         _source(root, "pyproject.toml", "pyproject.toml", _pyproject_ver),
         _source(root, "review_mcp.SERVER_INFO", "mcp/review_mcp.py",
                 _regex_source(MCP_VER)),
-        _source(root, "README 头条", "README.md", _regex_source(README_VER)),
+        _source(root, "README 头条", "README.md", _readme_ver),
         _source(root, "DEVELOPMENT 发布口径", "docs/DEVELOPMENT.md", _dev_ver),
         _source(root, bname, brel, _baseline_ver),
     ]
     for item in sources:
-        item["ok"] = bool(truth) and item["error"] is None \
-            and item["value"] == truth
         if item["error"]:
+            item["ok"] = False
             errors.append("%s: %s" % (item["source"], item["error"]))
-        elif item["value"] != truth:
+            continue
+        # A-01 指针形态：README 无版本字面量，指向真值源即视为同步
+        if item["value"] == "@pointer":
+            item["ok"] = bool(truth)
+            item["value"] = None
+            item["note"] = "pointer-to-truth"
+            continue
+        item["ok"] = bool(truth) and item["value"] == truth
+        if item["value"] != truth:
             errors.append("%s = %r ≠ 真值 %r"
                           % (item["source"], item["value"], truth))
     if truth is not None and not SEMVER.match(truth):
