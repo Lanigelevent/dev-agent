@@ -33,7 +33,6 @@
 | 硬约束/红线的读者索引 | [RULES.md](RULES.md) | 正文在 AGENTS/BASELINE |
 | 高频上下文与数值取数命令 | [08-memory/INDEX.md](08-memory/INDEX.md) | 不手抄会变的数值 |
 | 当前类入口与导航 | [04-progress/README.md](04-progress/README.md)、[05-troubleshooting/README.md](05-troubleshooting/README.md)、[07-tasks/README.md](07-tasks/README.md) | 类入口只导航，不建第二正文 |
-| 证据与运行产物 | `reports/`、`logs/`、`runs/` | 非文档正文，按需引用于轮报；`reports/` 仅留运行时真值（见 [../reports/INDEX.md](../reports/INDEX.md)），历史证据在归档仓 `../dev-agent-archive` |
 
 ## 引用规则
 
@@ -60,11 +59,10 @@
 | 06 运维 | [06-operations/README.md](06-operations/README.md) | 命令风险、使用与配置、开源跟踪 |
 | 07 任务 | [07-tasks/README.md](07-tasks/README.md) | 路线与待办权威指针 |
 | 08 记忆 | [08-memory/INDEX.md](08-memory/INDEX.md) | 高频上下文与取数命令 |
-| 升级专项 | [upgrade/phase-a-status.md](upgrade/phase-a-status.md)、[upgrade/a06-dependency-inventory.md](upgrade/a06-dependency-inventory.md)、[upgrade/a06-a08-closure.md](upgrade/a06-a08-closure.md)、[upgrade/history-rewrite-decision.md](upgrade/history-rewrite-decision.md) | 升级手册 P/A 阶段状态、迁移依赖清单、A-06~A-08 结案证据、历史重写决策（D-181） |
-| [ARCHITECTURE](docs/ARCHITECTURE.md) | 公开仓专用文档 |
-| [CONTRIBUTING](docs/CONTRIBUTING.md) | 公开仓专用文档 |
-| [OPERATIONS](docs/OPERATIONS.md) | 公开仓专用文档 |
-| [TESTING](docs/TESTING.md) | 公开仓专用文档 |
-| [THIRD-PARTY](docs/THIRD-PARTY.md) | 公开仓专用文档 |
-| [TROUBLESHOOTING](docs/TROUBLESHOOTING.md) | 公开仓专用文档 |
-| [USAGE](docs/USAGE.md) | 公开仓专用文档 |
+| [ARCHITECTURE](ARCHITECTURE.md) | 公开仓专用文档 |
+| [CONTRIBUTING](CONTRIBUTING.md) | 公开仓专用文档 |
+| [OPERATIONS](OPERATIONS.md) | 公开仓专用文档 |
+| [TESTING](TESTING.md) | 公开仓专用文档 |
+| [THIRD-PARTY](THIRD-PARTY.md) | 公开仓专用文档 |
+| [TROUBLESHOOTING](TROUBLESHOOTING.md) | 公开仓专用文档 |
+| [USAGE](USAGE.md) | 公开仓专用文档 |
