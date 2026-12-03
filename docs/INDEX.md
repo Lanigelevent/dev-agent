@@ -61,3 +61,10 @@
 | 07 任务 | [07-tasks/README.md](07-tasks/README.md) | 路线与待办权威指针 |
 | 08 记忆 | [08-memory/INDEX.md](08-memory/INDEX.md) | 高频上下文与取数命令 |
 | 升级专项 | [upgrade/phase-a-status.md](upgrade/phase-a-status.md)、[upgrade/a06-dependency-inventory.md](upgrade/a06-dependency-inventory.md)、[upgrade/a06-a08-closure.md](upgrade/a06-a08-closure.md)、[upgrade/history-rewrite-decision.md](upgrade/history-rewrite-decision.md) | 升级手册 P/A 阶段状态、迁移依赖清单、A-06~A-08 结案证据、历史重写决策（D-181） |
+| [ARCHITECTURE](docs/ARCHITECTURE.md) | 公开仓专用文档 |
+| [CONTRIBUTING](docs/CONTRIBUTING.md) | 公开仓专用文档 |
+| [OPERATIONS](docs/OPERATIONS.md) | 公开仓专用文档 |
+| [TESTING](docs/TESTING.md) | 公开仓专用文档 |
+| [THIRD-PARTY](docs/THIRD-PARTY.md) | 公开仓专用文档 |
+| [TROUBLESHOOTING](docs/TROUBLESHOOTING.md) | 公开仓专用文档 |
+| [USAGE](docs/USAGE.md) | 公开仓专用文档 |
