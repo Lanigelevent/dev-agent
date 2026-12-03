@@ -212,14 +212,17 @@ class TestInterop(unittest.TestCase):
 
     def test_manifest_mcp_and_version_sync(self):
         plugin = json.loads(PLUGIN_JSON.read_text(encoding="utf-8"))
-        # 版本真值只有 plugin.json 一处：这里过去抄了第二个字面量，升 1.32.0 后
-        # 它成了全量套件里唯一漏网的一条（红在 '1.32.0' != '1.31.0'）。改成钉住
-        # 真正的同步契约——README 头条的版本号必须等于 manifest 版本号，人工只需
-        # 维护一处，抄件本身不会再漂移。
+        # 版本真值只有 plugin.json 一处。README 两种形态二选一（A-01）：
+        # ① 字面量 **版本 x.y.z** 必须等于 manifest；② 指针形态「版本见
+        # plugin.json」且不得再含 **版本 x.y.z** 字面量。
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         m = re.search(r"\*\*版本 (\d+\.\d+\.\d+)\*\*", readme)
-        self.assertTrue(m, "README 头条缺少 **版本 x.y.z**")
-        self.assertEqual(plugin["version"], m.group(1))
+        if m:
+            self.assertEqual(plugin["version"], m.group(1))
+        else:
+            self.assertRegex(
+                readme, r"版本见\s*\[?\.?zcode-plugin/plugin\.json",
+                "README 既无 **版本 x.y.z** 也无「版本见 plugin.json」指针")
         self.assertGreaterEqual([int(x) for x in plugin["version"].split(".")],
                                  [1, 0, 0])
         mcp = plugin["mcpServers"]["code-review"]
