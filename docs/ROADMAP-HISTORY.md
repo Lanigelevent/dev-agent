@@ -1131,7 +1131,7 @@
 
 - **gate-r96**（池末 2 仓）：xarray-3364 = **f2p_passed**（F2P 2/2，
   concat 缺变量跳过收集，0.16.2 对照）；pylint-5859 = **f2p_passed**
-  （F2P 1/1，fixme 正则 →前瞻，2.13.0 对照）。**口径=gold-assisted**
+  （F2P 1/1，fixme 正则 →前瞻，2.13.0 对照）。**口径=gold-assisted**
   （宿主自研迭代后按 r73 先例对照发布版），零反馈累计 3/7 不变 +
   gold-assisted 新列 2 例。
 - **derive 产品修正**：官方 F2P 不覆写（r94 实踩），契约 +1（603→604）。
@@ -1484,7 +1484,7 @@
 - **台账**：无新坑；241 / open 8 / closed 209 不变。
 - **证据**：reports/workspace-coverage-r126.md；reports/coverage-round126/measured.json；`logs/suite-r126-run1/2.log`；tests/test_agent.py（+12、134 例）。
 ### 5.85 round-127（v2.29.0）：README 按参考仓标准重构（自动化报告生成系统）——新门面（契约 713 不变）
-- **重构依据**：`C:\Users\<user>\Desktop\自动化报告生成系统\README.md`（v2026.11.10.0027 发版 README）。目标：把 dev-agent 的 README 从「项目备忘」升级为「访客/新维护者入口」——一句话 hero + 能力边界（先读）+ 按角色选读 + 架构调用链（不是目录树）+ ADR 表 + 配置单一事实源 + 门禁/ADR/已知限制诚实清单 + 排障速查。
+- **重构依据**：`C:\Users\ZCX\Desktop\自动化报告生成系统\README.md`（v2026.11.10.0027 发版 README）。目标：把 dev-agent 的 README 从「项目备忘」升级为「访客/新维护者入口」——一句话 hero + 能力边界（先读）+ 按角色选读 + 架构调用链（不是目录树）+ ADR 表 + 配置单一事实源 + 门禁/ADR/已知限制诚实清单 + 排障速查。
 - **只留常青真值**：不抄逐版发版流水、不抄行数/rule 数这类数字（守卫现取）；逐版口径指向 docs/PROGRESS.md / BASELINE-HISTORY.md；本页 grep-exclude 漂移检测。
 - **安全章节升级**：五道闸落盘 / 审核人闸 1 2 双签 / SSRF 白名单（302 逐跳复验）/ secret-scan 基线对账 / license-check 三档许可——逐项如实写清，不营销化。
 - **门禁**：doc-structure PASS（19/19）、doc-drift PASS（15/15）、freshness 漂移 0；契约 713 不变、脚本 83 不变。
@@ -2189,3 +2189,52 @@
 - swrenbench-import.py cmd_review 允许 CRA_LLM_PROVIDER env 覆盖（此前硬编码 host 协议，现可走 openai 后端 API）。
 - 与 ReviewBench n=12（recall/precision 0.82）合并构成宿主臂双语料实证面。
 - **light 单跑全绿 268.64 秒**（`logs/suite-r252-run1.log`，892 passed + 2 skip）。台账 277 / open 10 / closed 243 / archived 24。
+
+### 5.216 round-253（v2.111.0 不增版本）：维护全量推进——nightly 红面三根因修复 + 季度对账 + 发布闸补签
+- **公开仓 nightly 诊断与修复（203① 承接）**：job 级证据=GitHub API（nightly #44 六 job 全红于全量步、推送 #43 五绿一红于 coverage 步）；无 .venv 干净克隆复现 15 failed 中 12 项。三根因修复：①`engines/testgen.py` `_pytest_exe` 补 `sys.executable` 与 `.venv/bin/python` 回退（此前 ubuntu 无 `py`、无 .venv 误判「环境无 pytest」，testgen×4 红）；②`mcp/review_mcp.py` `_refactor_tool` 去 .venv 硬闸回退当前解释器（工具描述同步 + tools-pin 同轮刷新，refactor×1 红）；③`precision-gate.py` 指纹 EOL 规范形（r238 同族，CRLF 检出不假 PROMPT_DRIFT；基线 LF 记录值不变零重录）。反向验证：无 .venv 克隆 12 项复现→修复后 27 passed；新增 EOL 契约（CRLF/LF 同指纹 + 篡改必命中）。
+- **环境敏感测加固**：`test_apply_log_history_survives_retry` 对 fix-apply 子进程钉 `PYTHONDONTWRITEBYTECODE=''`（宿主无关化；发布闸首次双跑两轮均败于本测，定位为宿主壳环境变量非产品缺陷，单测两环境验证全绿）。
+- **季度对账（`reports/quarterly-audit-r253.md`）**：0.42% 复算成立（score --limit 1000 实跑 0.0042=3/713、clean 零噪声 0.974）；宿主臂 available 口径（r249 n=12 双指标 0.8182，9/11 分母巧合经红线 5 核验非同源）；SRE open_pitfalls 10→5（CI 系 4 条取证结案）WARN 解除；台账/计数/版本/日志指针八处文档漂移修复（PROGRESS 快照三轮未替换、README×4、DEVELOPMENT×2、ROADMAP G 表+§7、DECISIONS 索引+D-024/D-049）。
+- **发布闸 v2.111.0 补签**：v2.102.0–v2.111.0 十版无闸证据；本轮 full 双跑 510.53/476.15 秒（< 600s 护栏）全项 PASS，tag 按 D-035 签发（推送经用户 execution-confirm）。
+- **遗留**：nightly CI 终验待下一次公开仓同步（修复未同步；ledger-closure×1 未定位，待下次 CI 日志核）；宿主臂 n=100 扩样待 DeepSeek token；传输损坏 4 条 open（纪律有效，结构候选=写后机械闸待评估）。
+- **full 双跑全绿 510.53/476.15 秒**（`logs/suite-r253-run1/2.log`，896 passed + 2 skip）。台账 277 / open 5 / closed 248 / archived 24。
+
+### 5.217 round-254（v2.111.0 不增版本）：宿主臂扩样 n=100 尝试——402 blocked 如实单列 + provider 失败原因透传修复
+- **扩样尝试**：SWRBench n=100（DeepSeek V4.1 flash）：冒烟 n=2 通过后放全量；余额在第 17 个样本处耗尽 → **17/100 完成**（49 findings 高9/中21/低19，avg 2.88）、83 blocked=`HTTP Error 402 Payment Required`（M2 熔断两次开启放大为批错误）、1 unparsed。**blocked_source=insufficient_balance 单列不并入扩样口径**（12→30 序列不变）；恢复条件=充值/换 key（原命令可重跑）。`reports/host-swr-r254/report.md`。
+- **诊断摩擦缺口修复（c452562）**：cmd_review 的 errors 只记 `provider none: <sid>`、HTTP 错误原因被丢弃（本次靠手动探针定位 402）——修复=原因透传 `provider none: <sid> (<reason>)` + 确定性契约（未配置 BASE_URL/MODEL 路径不触网不进熔断）。测试 898→**899**。
+- **改进候选登记（未实施）**：熔断冷却窗口内样本被快失败永久丢弃（本轮 83 错即其放大效应）——应冷却后重试错误样本。
+- **light 单跑全绿 682.93 秒**（`logs/suite-r254-run1.log`，895 passed + 4 skip——含 fake-ip DNS 环境守卫 2 项诚实跳过；外部项目重负载下 12 分钟）。台账 277 / open 5 / closed 248 / archived 24。
+
+### 5.218 round-255（v2.111.0 不增版本）：宿主臂扩样 n=100 完成——千帆个人版 qianfan-code-latest
+- **扩样完成（218①）**：SWRBench n=100（千帆个人版 qianfan-code-latest，网关实测路由 deepseek-v4.1-flash reasoning 型）：**100/100 全部完成、errors=0**、82 findings（高21/中43/低18）、unparsed 23/100 如实登记；跨批模型/网关不同（vs r252 DeepSeek 官方）只看趋势不并池。`reports/host-swr-r255/report.md`。
+- **端点定位**：个人版 Token 计划 key 打标准 `/v2/chat/completions` 返回 401（token_plan_person_api_key_not_allowed），专属端点 `/v2/tokenplan/personal/chat/completions` 200。
+- **修复（57d3027）**：①`chat_completions_url` 保留 base_url 路径前缀——此前硬编码根路径剥掉 `/v2`，前缀型厂商（千帆）必 404，根路径端点（DeepSeek）行为不变；②`_parse_host_response` 形状容忍（裸单条 finding 对象包成单元素列表，reasoning 模型实测形状）+ 顺修 fallback 路径 obj 未绑定 NameError；③契约 +2，测试 899→**901**；④基线按声明式契约第三次重录（round65 固定 judge）。
+- **遗留**：解析率 77% 低于 r252 的 96.7%（reasoning 模型形状更杂：content 空壳/夹带说明文字两类未解），解析器对 reasoning 模型的覆盖列为后续候选；openai 路径不落盘 raw 无法逐例复查，如实登记不回溯；熔断「烧样本」候选维持。
+- **light 单跑全绿 682.21 秒**（`logs/suite-r255-run1.log`，897 passed + 4 skip——含 fake-ip 守卫 2 项）。台账 277 / open 5 / closed 248 / archived 24。
+
+### 5.219 round-256（v2.111.0 不增版本）：宿主臂评测管线可诊断可恢复——raw 持久化 + reparse + 熔断冷却重试
+- **219② 落地**：openai 评审路径此前不落盘 raw，unparsed 无法回溯（r255 的 23/100 即因此只能登记不能复查）——cmd_review 重构为 `_review_one` 单样本函数并持久化 raw 到 `out_dir/llm-tasks/raw/<sid>.md`（成功与 unparsed 都落盘）；新增 **reparse 子命令**（从持久化 raw 重建 findings.json，零配额重解，missing_raw 如实列出）。
+- **熔断「烧样本」候选落地（登记于 r254/r255）**：主循环后按 `provider.circuit_cooldown_remaining()`（新公共 helper）等待冷却并重试错误样本（最多 2 pass）；errors 只反映终态并带 `[retry-pass N]` 标记——r254 的 83/100 被快失败烧掉不再发生。
+- **解析器 reasoning 覆盖第二类**：散文夹带的裸对象（{...}）提取（r255 登记的两类 unparsed 之一；content 空壳类属模型输出问题如实保留）。
+- **公开仓 CI 终验（219①）**：GitHub API 实查最新仍为 #44（2026-11-29，cbc58e1）——r253–r255 修复**尚未同步**，终验维持操作员侧挂起，如实记录。
+- **契约 +4**（解析 prose-object / host 往返 raw+reparse 端到端 / 重试标记单条终态 / 熔断 helper），测试 901→**905**；基线按声明式契约第四次重录。
+- **light 单跑全绿 702.77 秒**（`logs/suite-r256-run1.log`，901 passed + 4 skip——含 fake-ip 守卫 2 项）。台账 277 / open 5 / closed 248 / archived 24。
+
+### 5.220 round-257（v2.111.0 不增版本）：依赖刷新第二十跑锚点预备——只读探测 coverage 7.18.0 可升
+- **探测（uv pip list --outdated 只读，rc=0）**：直接 dev 依赖 **coverage 7.17.5→7.18.0 可升**（第十九跑 r250 时零漂移，本次新增）；hypothesis 6.170.26 / packaging 26.4 / pyyaml 6.0.4 三项传递升级按先例拒绝；8 直接运行时 + pytest/pytest-xdist 零漂移。`reports/dep-refresh-20-proposal-r257.md`。
+- **裁定（代裁，授权实录见提案文末）**：r258 锚点轮执行第二十跑（coverage 锁定向升级 + lock/venv 双面核验 + 三矩阵重测 + full 双跑 + gate/tag），传递升级照拒。
+- **公开仓 CI 实查（220①）**：最新仍 #44（2026-11-29，cbc58e1）——r253–r256 修复未同步，终验维持操作员侧挂起。
+- **light 单跑全绿 660.54 秒**（`logs/suite-r257-run1.log`，901 passed + 4 skip——含 fake-ip 守卫 2 项）。台账 277 / open 5 / closed 248 / archived 24。
+
+### 5.221 round-258（v2.111.0 不增版本）：依赖刷新第二十跑——coverage 7.18.0 锁定向升级
+- **升级**：coverage 7.17.5→**7.18.0**（dev 侧，coverage-gate 消费；锁定向 `uv lock --upgrade-package coverage`，清华镜像源）；venv sync --extra dev 双面对齐；requirements-lock 重导出（coverage 哈希块 ~120 行更新，其余包零变动——pytest 等哈希逐行核对一致）。
+- **附带**：uv.lock 格式 revision 3→5 迁移（本机 uv 0.13.10，`uv lock --check` 一致性过）；uv.lock 项目版本停滞 2.99.0→2.111.0 顺修（r200 同款）。
+- **核验**：三引擎矩阵零漂移（ruff/astgrep --out 目录产物与入仓矩阵逐字节等价；libcst 信封内等价）；license-check PASS；契约 905 不变。
+- **full 双跑全绿 660.07/590.65 秒**（`logs/suite-r258-run1/2.log`，901 passed + 4 skip）。台账 277 / open 5 / closed 248 / archived 24。
+- 下一锚点约 r268。
+
+### 5.222 round-259（v2.111.0 不增版本）：r256 管线实弹验证——raw 持久化活体捕获第三形状 + 零配额复解
+- **实弹验证（qianfan n=5）**：r256 重构后的 review 管线首次真端点运行——5/5 完成、errors=0、4 findings、1 unparsed；**raw 全部落盘**（含 unparsed 样本，2217B）；reparse 闭环 missing_raw=[]。
+- **活体捕获第三形状**：unparsed 样本 raw 为 `{"issues":[...]}`（模型用 issues 键而非 findings）——r256 的 raw 持久化正是为此设计，实测生效。**解析器泛化**：dict 任意键名的列表值首元素形如 finding（desc+loc）即取（覆盖 issues/任意别名）；**零配额复解同一批 raw：unparsed 1→0、findings 4→10**——「可诊断可恢复」闭环的活体证明。
+- **契约 +1**（issues 形状 + 非 finding 列表误收反例），测试 905→**906**；基线第五次重录。
+- **公开仓 CI 实查**：仍未同步（#44 停 11-29），终验维持操作员侧挂起。
+- **light 单跑全绿 641.68 秒**（`logs/suite-r259-run1.log`，902 passed + 4 skip——含 fake-ip 守卫 2 项）。台账 277 / open 5 / closed 248 / archived 24。
