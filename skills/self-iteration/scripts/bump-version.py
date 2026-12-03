@@ -13,17 +13,19 @@
   [S1] .zcode-plugin/plugin.json       "version": "X.Y.Z"
   [S2] pyproject.toml                  ^version = "X.Y.Z"
   [S3] mcp/review_mcp.py               SERVER_INFO "version": "X.Y.Z"
-  [S4] README.md                       **版本 X.Y.Z**
+  [S4] README.md                       **版本 X.Y.Z**（可选：A-01 后 README
+       改指针形态「版本见 plugin.json」则无字面量可写，S4 自动跳过且不报错）
   [S5] docs/DEVELOPMENT.md             「版本唯一事实源 …（当前 X.Y.Z）」行
-  [S6] docs/PROGRESS.md                「| 版本 | X.Y.Z |」行
+  [S6] docs/PROGRESS.md                「| 版本 | X.Y.Z |」行（可选：指针
+       形态「见 plugin.json」时跳过）
 
 计数同步（--sync-counts，可选）：
   实算 skills/ 目录数、skills/*/scripts/*.py 数、unittest discover 用例数，
   重写 README/DEVELOPMENT/AGENTS 中无歧义的「N 个技能」「N 个脚本」，以及
-  README/DEVELOPMENT 中**含「unittest discover」或「契约测试」的行**上的
-  「N 项」；带 →/当时/原为/曾/上一轮/历史/沿革 的历史值行不动；无差异的
-  行原样保留。BASELINE/ROADMAP/PROGRESS/next-round 不动（历史文档，
-  计数为当时真值）。
+  README/DEVELOPMENT/PROGRESS 中**含「unittest discover」「契约」
+  「共 N 项」或「全量测试」的行**上的「N 项」；带 →/当时/原为/曾/上一轮/
+  历史/沿革 的历史值行不动；无差异的行原样保留。BASELINE/ROADMAP/
+  next-round 不动（历史文档，计数为当时真值）。
 
 两阶段落盘：先全部演算（内存中），任一校验失败则**不写任何文件**。
 
@@ -48,18 +50,22 @@ from pathlib import Path
 SEMVER = re.compile(r"^\d+\.\d+\.\d+$")
 HIST_MARK = re.compile(r"→|当时|原为|曾|上一轮|历史|沿革")
 
-# (id, rel_path, pattern)；每个 pattern 必须在当前文本命中恰好 1 处
+# (id, rel_path, pattern, optional)；每个 pattern 必须在当前文本命中恰好 1 处；
+# optional=True 且命中 0 处时：文件已是指针形态（含 plugin.json 指向）则跳过
+# （A-01），既无版本也无指针仍报错；多命中一律拒绝
 VERSION_TARGETS = (
     ("S1", ".zcode-plugin/plugin.json",
-     re.compile(r'"version"\s*:\s*"\d+\.\d+\.\d+"')),
+     re.compile(r'"version"\s*:\s*"\d+\.\d+\.\d+"'), False),
     ("S2", "pyproject.toml",
-     re.compile(r'(?m)^version\s*=\s*"\d+\.\d+\.\d+"\s*$')),
+     re.compile(r'(?m)^version\s*=\s*"\d+\.\d+\.\d+"\s*$'), False),
     ("S3", "mcp/review_mcp.py",
-     re.compile(r'SERVER_INFO\s*=\s*\{[^}\n]*?"version"\s*:\s*"\d+\.\d+\.\d+"')),
-    ("S4", "README.md", re.compile(r"\*\*版本 \d+\.\d+\.\d+\*\*")),
-    ("S5", "docs/DEVELOPMENT.md", re.compile(r"当前 \d+\.\d+\.\d+")),
-    ("S6", "docs/PROGRESS.md", re.compile(r"\| 版本 \| \d+\.\d+\.\d+ \|")),
+     re.compile(r'SERVER_INFO\s*=\s*\{[^}\n]*?"version"\s*:\s*"\d+\.\d+\.\d+"'),
+     False),
+    ("S4", "README.md", re.compile(r"\*\*版本 \d+\.\d+\.\d+\*\*"), True),
+    ("S5", "docs/DEVELOPMENT.md", re.compile(r"当前 \d+\.\d+\.\d+"), False),
+    ("S6", "docs/PROGRESS.md", re.compile(r"\| 版本 \| \d+\.\d+\.\d+ \|"), True),
 )
+POINTER_MARK = re.compile(r"plugin\.json")
 COUNT_TARGETS = (
     ("skills", re.compile(r"\d+ 个技能"), "{n} 个技能",
      ("AGENTS.md", "README.md", "docs/DEVELOPMENT.md")),
@@ -67,8 +73,10 @@ COUNT_TARGETS = (
      ("AGENTS.md", "README.md", "docs/DEVELOPMENT.md")),
 )
 COUNT_TESTS_LINE = re.compile(r"\d+ 项")
-COUNT_TESTS_LINE_GUARD = re.compile(r"unittest discover|契约|共 \d+ 项")
-COUNT_TESTS_FILES = ("README.md", "docs/DEVELOPMENT.md")
+COUNT_TESTS_LINE_GUARD = re.compile(
+    r"unittest discover|契约|共 \d+ 项|全量测试")
+COUNT_TESTS_FILES = ("README.md", "docs/DEVELOPMENT.md",
+                     "docs/PROGRESS.md")
 
 
 def _emit(obj):
@@ -119,7 +127,22 @@ def _count_truth(root):
     skills_dir = root / "skills"
     skills = len([d for d in skills_dir.iterdir() if d.is_dir()]) \
         if skills_dir.is_dir() else 0
-    loader = unittest.defaultTestLoader
+    # 清理 sys.modules 中可能残留的临时 tests 模块（Python 3.12 discover
+    # 对已导入模块做路径校验，多个临时 tests/test_*.py 同名时冲突）。
+    # 只清 __file__ 不在当前 root/tests 下的 test_* 模块。
+    tests_root = str(root / "tests")
+    for name in list(sys.modules):
+        if not name.startswith("test_"):
+            continue
+        mod = sys.modules[name]
+        f = getattr(mod, "__file__", None)
+        if f is not None and str(f).startswith(tests_root):
+            # 来自当前 root 的，保留（可能是真实测试）
+            continue
+        if f is not None and "test_" in name:
+            # 来自其他临时目录的，清除
+            del sys.modules[name]
+    loader = unittest.TestLoader()
     suite = loader.discover(str(root / "tests"), pattern="test_*.py",
                             top_level_dir=str(root / "tests"))
     return {"skills": skills, "scripts": scripts,
@@ -178,10 +201,15 @@ def main():
         cur.setdefault("skipped", []).extend(skipped)
         file_edits[rel] = cur
 
-    for sid, rel, pattern in VERSION_TARGETS:
-        def fn(text, sid=sid, pattern=pattern):
+    for sid, rel, pattern, optional in VERSION_TARGETS:
+        def fn(text, sid=sid, pattern=pattern, optional=optional):
             new_text, err = _plan_version(text, pattern, version)
             if err:
+                if (optional and "命中 0 处" in err
+                        and POINTER_MARK.search(text)):
+                    return text, [], [{"id": sid,
+                                       "reason": "指针形态跳过（A-01）",
+                                       "detail": err}]
                 errors.append({"id": sid, "path": rel, "error": err})
                 return text, [], []
             return new_text, [{"id": sid, "detail": "version→%s" % version}], []

@@ -158,12 +158,74 @@ class TestBumpVersion(unittest.TestCase):
                             for t in json.loads(out2)["targets"]),
                         "幂等：第二次 --apply 不应再有变更")
 
+    def test_pointer_form_optional_targets_skip(self):
+        """A-01：README/PROGRESS 指针形态时 S4/S6 跳过，其余处仍重写。"""
+        root = _make_root(self.tmp / "r9", overrides={
+            "README.md":
+                "**版本见 [.zcode-plugin/plugin.json](.zcode-plugin/plugin.json)**\n",
+            "docs/PROGRESS.md":
+                "| 版本 | 见 plugin.json | `.zcode-plugin/plugin.json` |\n",
+        })
+        rc, out = _invoke(self.ct, ["--set", "1.87.0", "--apply"], root)
+        self.assertEqual(rc, 0, out)
+        report = json.loads(out)
+        self.assertTrue(report["ok"])
+        # 无版本字面量的指针文件不改写、不报错
+        self.assertIn("版本见",
+                      (root / "README.md").read_text(encoding="utf-8"))
+        self.assertNotIn("1.87.0",
+                         (root / "README.md").read_text(encoding="utf-8"))
+        # 其余四处仍同步
+        for rel in (".zcode-plugin/plugin.json", "pyproject.toml",
+                    "mcp/review_mcp.py", "docs/DEVELOPMENT.md"):
+            self.assertIn("1.87.0", (root / rel).read_text(encoding="utf-8"),
+                          rel)
+
+    def test_missing_pattern_without_pointer_still_aborts(self):
+        root = _make_root(self.tmp / "r10",
+                          overrides={"README.md": "no version here\n"})
+        rc, out = _invoke(self.ct, ["--set", "1.87.0", "--apply"], root)
+        self.assertEqual(rc, 1, out)
+        self.assertFalse(json.loads(out)["ok"])
+
     def test_stdout_is_single_json_document(self):
         root = _make_root(self.tmp / "r8")
         rc, out = _invoke(self.ct, ["--set", "1.87.0"], root)
         self.assertEqual(rc, 0)
         parsed = json.loads(out)  # 必须是单个 JSON 文档
         self.assertIn("targets", parsed)
+
+    def test_sync_counts_rewrites_quanliang_test_line(self):
+        """round-262: COUNT_TESTS_LINE_GUARD 扩展「全量测试」分支。
+
+        docs/PROGRESS.md 与 docs/DEVELOPMENT.md 中「全量测试：**N 项**」行
+        应被 --sync-counts 改写为 discover 实算值；历史值行仍跳过。
+        """
+        root = _make_root(self.tmp / "r11",
+                          overrides={
+                              "docs/PROGRESS.md": (
+                                  "| 版本 | 1.86.0 | `.zcode-plugin/plugin.json` |\n"
+                                  "| 契约测试 | 906 项 | `unittest discover` |\n"
+                                  "- 全量测试：**906 项**（discover 真值）\n"
+                                  "- 上一轮全量测试：**905 项**（历史）\n"),
+                              "docs/DEVELOPMENT.md": (
+                                  "1. 版本唯一事实源是 `.zcode-plugin/plugin.json` 的 "
+                                  "`version`（当前 1.86.0）；\n"
+                                  "- 全量测试：**906 项**（discover 真值），预算 60 秒/断言\n"),
+                          })
+        rc, out = _invoke(self.ct, ["--set", "1.87.0", "--apply",
+                                    "--sync-counts"], root)
+        self.assertEqual(rc, 0, out)
+        # PROGRESS.md: 全量测试行被改写为 1 项（fixture discover=1）
+        progress = (root / "docs/PROGRESS.md").read_text(encoding="utf-8")
+        self.assertIn("全量测试：**1 项**", progress)
+        self.assertNotIn("全量测试：**906 项**", progress)
+        # PROGRESS.md: 历史值行（「上一轮」前缀）仍跳过
+        self.assertIn("上一轮全量测试：**905 项**", progress)
+        # DEVELOPMENT.md: 全量测试行被改写
+        dev = (root / "docs/DEVELOPMENT.md").read_text(encoding="utf-8")
+        self.assertIn("全量测试：**1 项**", dev)
+        self.assertNotIn("全量测试：**906 项**", dev)
 
 
 if __name__ == "__main__":

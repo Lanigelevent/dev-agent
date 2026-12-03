@@ -501,31 +501,33 @@ class ScorecardBudgetTests(unittest.TestCase):
         cls.check = staticmethod(_load_script()._check_scorecard)
 
     def test_budget_green_passes(self):
-        with tmpspace.create(prefix="rg-sc-green-") as tmp:
-            retro = tmp / "retro"
-            retro.mkdir(parents=True)
-            (retro / "pitfalls.json").write_text(json.dumps(
-                {"pitfalls": [{"id": "x1", "category": "手工",
-                               "description": "一个未结坑", "status": "open"}]},
-                ensure_ascii=False), encoding="utf-8", newline="\n")
-            out = self.check(tmp)
-            self.assertEqual(out["status"], "PASS", json.dumps(out, ensure_ascii=False))
+        tmp = tmpspace.create(prefix="rg-sc-green-")
+        self.addCleanup(tmpspace.release, tmp)
+        retro = tmp / "retro"
+        retro.mkdir(parents=True)
+        (retro / "pitfalls.json").write_text(json.dumps(
+            {"pitfalls": [{"id": "x1", "category": "手工",
+                           "description": "一个未结坑", "status": "open"}]},
+            ensure_ascii=False), encoding="utf-8", newline="\n")
+        out = self.check(tmp)
+        self.assertEqual(out["status"], "PASS", json.dumps(out, ensure_ascii=False))
 
     def test_budget_exceeded_fails(self):
         """反向验证（红线 6）：17 个 open 坑 > 8×2 必须判红（整改冻结）。"""
-        with tmpspace.create(prefix="rg-sc-exc-") as tmp:
-            retro = tmp / "retro"
-            retro.mkdir(parents=True)
-            pits = [{"id": "p%d" % i, "category": "手工",
-                     "description": "预算超限用例", "status": "open"}
-                    for i in range(17)]
-            (retro / "pitfalls.json").write_text(json.dumps(
-                {"pitfalls": pits}, ensure_ascii=False),
-                encoding="utf-8", newline="\n")
-            out = self.check(tmp)
-            self.assertEqual(out["status"], "FAIL")
-            self.assertIn("EXCEEDED", out["error"])
-            self.assertIn("retro.open_pitfalls", out["error"])
+        tmp = tmpspace.create(prefix="rg-sc-exc-")
+        self.addCleanup(tmpspace.release, tmp)
+        retro = tmp / "retro"
+        retro.mkdir(parents=True)
+        pits = [{"id": "p%d" % i, "category": "手工",
+                 "description": "预算超限用例", "status": "open"}
+                for i in range(17)]
+        (retro / "pitfalls.json").write_text(json.dumps(
+            {"pitfalls": pits}, ensure_ascii=False),
+            encoding="utf-8", newline="\n")
+        out = self.check(tmp)
+        self.assertEqual(out["status"], "FAIL")
+        self.assertIn("EXCEEDED", out["error"])
+        self.assertIn("retro.open_pitfalls", out["error"])
 
 
 class TestLedgerIdempotency(unittest.TestCase):
