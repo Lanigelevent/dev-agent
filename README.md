@@ -57,7 +57,7 @@ dev-agent 把「AI 审查代码」变成一条可检查、可签字、可回滚�
 | 层 | 要求 |
 |---|---|
 | 治理壳 | Python ≥3.11，纯标准库，零依赖可分发 |
-| 引擎层与全量测试 | Python 3.12 项目 `.venv`，依赖用 `uv` 锁定 |
+| 引擎层与全量测试 | Python 3.12 环境 `.venv`，依赖用 `uv` 锁定 |
 | 平台 | Windows / Linux（CI 矩阵含 ubuntu / windows × Python 3.11 / 3.12 / 3.13） |
 | 网络 | 确定性评审链可离线；LLM 臂需可访问的 OpenAI 兼容端点 |
 
