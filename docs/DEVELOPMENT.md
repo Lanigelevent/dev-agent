@@ -233,7 +233,7 @@ datasets/ runs/ logs/ corpus/  评测与运行产物（.gitignore，不入库）
   行为探针开关两侧、临时快照生命周期、结案口径抽取与实跑、落盘历史轮转、stdin UTF-8
   契约（GBK 复现旋钮 + 复现判真 + 四处变异复验）、上下文工程与记忆（稳定前缀 /
   输出外置 / 历史压缩 / Tracer / few-shot 注入 / 记忆压缩）、DeepSWE 驱动器
-  退出码、事件账本哈希链与重放对账（篡改/首差异/令牌化）等，共 910 项。
+  退出码、事件账本哈希链与重放对账（篡改/首差异/令牌化）等，共 917 项。
 - 运行：`.venv/Scripts/python -m unittest discover -s tests`（必须在项目根跑，discover 以
   tests/ 为 top-level；解释器选择见 §1）。
 - **评测双指标契约**：judge 汇总必须同时输出 recall 与 precision，只报一个视为
