@@ -11,7 +11,11 @@ tools/check_doc_freshness.py 的判据思想，适配本项目真值源）。
 
   [F1] skill 计数：「N 个技能」必须等于 skills/ 下实际目录数
   [F2] 脚本计数：「N 个脚本」必须等于 skills/*/scripts/*.py 实际数
-  [F3] 版本号：README「版本 X.Y.Z」必须等于 .zcode-plugin/plugin.json
+  [F3] 版本号：与 .zcode-plugin/plugin.json 对账。覆盖多种写法（A-02）：
+       正文「版本 X.Y.Z」/「当前版本 X.Y.Z」、反引号 `X.Y.Z`、
+       表格「| 版本号… | X.Y.Z |」、徽章 version-X.Y.Z。
+       历史行（→/当时/原为/曾/上一轮/历史/沿革）继续跳过；兼容/历史/沿革
+       语境行排除。README 指针形态（版本见 plugin.json，A-01）无数值不判。
   [F4] MCP 工具数：「N 工具」必须等于 review_mcp.py 里 code_review_* 工具数
   [F5] 测试数：「N 项」必须等于 unittest discover 收集到的用例数
   [F6] 台账：「台账 N 条」与「open N」必须等于 retro/pitfalls.json 真值
@@ -45,6 +49,16 @@ from pathlib import Path
 
 DOC_FILES = ("README.md", "AGENTS.md", "docs/DEVELOPMENT.md")
 HIST_MARK = re.compile(r"→|当时|原为|曾|上一轮|历史|沿革")
+# A-02：兼容/历史/沿革语境不判版本漂移（正则过宽防护）
+VERSION_CTX_SKIP = re.compile(r"兼容|历史|沿革|回退|旧版")
+# A-02：F3 多模式——正文/当前版本/反引号/表格/徽章，按顺序命中即比
+VERSION_PATTERNS = (
+    re.compile(r"版本\s*[`|]?\s*(\d+\.\d+\.\d+)"),
+    re.compile(r"version-(\d+\.\d+\.\d+)"),
+    re.compile(r"当前版本\s*[`|]?\s*(\d+\.\d+\.\d+)"),
+    re.compile(r"\|\s*版本号[^|]*\|\s*`?(\d+\.\d+\.\d+)`?\s*\|"),
+    re.compile(r"`(\d+\.\d+\.\d+)`"),
+)
 PITFALLS = Path("retro") / "pitfalls.json"
 # F9 重复标题扫描面：append-only 熵增只发生在「当前真值」长文；
 # skills/*/SKILL.md 有意复用小节名（collect-samples.py 等），不在此列。
@@ -166,28 +180,37 @@ def scan(root, truth):
         ("F1", re.compile(r"(\d+)\s*个技能|\b(\d+)\s*个 skill\b"),
          "skills", truth["skills"]),
         ("F2", re.compile(r"(\d+)\s*个脚本"), "scripts", truth["scripts"]),
-        ("F3", re.compile(r"版本\s*(\d+\.\d+\.\d+)"), "version",
-         truth["version"]),
+        ("F3", VERSION_PATTERNS, "version", truth["version"]),
         ("F4", re.compile(r"\b(\d+)\s*(?:个工具|工具\b)"), "mcp_tools",
          truth["mcp_tools"]),
         ("F5", re.compile(r"(\d+)\s*项"), "tests", truth["tests"]),
     ]
     for doc, line in doc_lines(root):
         for fid, pat, key, expect in patterns:
-            for m in pat.finditer(line):
-                if _is_historical(line, m.start()):
-                    continue  # 历史事件值：当时那次改动的记录，不判漂移
-                val = next((g for g in m.groups() if g), None)
-                if val is None:
-                    continue
-                if key == "version":
-                    ok = (val == str(expect))
-                else:
-                    ok = (int(val) == int(expect))
-                if not ok:
-                    drifts.append({"id": fid, "doc": doc, "doc_value": val,
-                                   "truth": str(expect), "line_no": 0,
-                                   "text": line.strip()[:80]})
+            pats = pat if isinstance(pat, tuple) else (pat,)
+            seen_vals = set()
+            for one in pats:
+                for m in one.finditer(line):
+                    if _is_historical(line, m.start()):
+                        continue  # 历史事件值：当时那次改动的记录，不判漂移
+                    if (key == "version" and VERSION_CTX_SKIP.search(line)):
+                        continue  # 兼容/历史/沿革语境不判
+                    val = next((g for g in m.groups() if g), None)
+                    if val is None:
+                        continue
+                    if key == "version":
+                        # 同行多模式命中同一版本号只报一次
+                        if val in seen_vals:
+                            continue
+                        seen_vals.add(val)
+                        ok = (val == str(expect))
+                    else:
+                        ok = (int(val) == int(expect))
+                    if not ok:
+                        drifts.append({"id": fid, "doc": doc,
+                                       "doc_value": val,
+                                       "truth": str(expect), "line_no": 0,
+                                       "text": line.strip()[:80]})
     # 台账真值（retro/pitfalls.json）
     if "pitfalls_total" in truth:
         for doc, line in doc_lines(root):
