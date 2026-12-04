@@ -5,8 +5,6 @@
 ![Python](https://img.shields.io/badge/python-3.11%2B%20shell%20%2F%203.12%20engine-3776AB)
 ![MCP](https://img.shields.io/badge/MCP-stdio%20JSON--RPC-6E56CF)
 
-[简体中文](README.md) | [English](README.en.md)
-
 ## Project Overview
 
 dev-agent turns "AI reviews code" into a pipeline that can be inspected, signed off and rolled back: a diff enters and goes through intent parsing, risk scoring, multi-dimensional review, evidence verification and a report; a finding can continue into a ticket → patch → human approval → five gates → behavior regression, and any failed write verification rolls back automatically.
@@ -17,20 +15,6 @@ Technically it is a Python governance shell + reusable engine adapters + a headl
 - **Controlled writes**: writes to the reviewed repo converge on one entry and require an approver's authorization (sha256 binding the patch bytes).
 - **Proposer ≠ approver**: RACI fixes a single accountable signer; repair branches are never auto-merged.
 - **Evidence is recomputable**: log sha256 reconciles with gate records; evaluation conclusions always carry sample size and scoring caliber.
-
-
-## Table of Contents
-
-- [Project Overview](#project-overview)
-- [Use Cases](#use-cases)
-- [Core Features](#core-features)
-- [Installation & Usage](#installation--usage)
-- [Configuration](#configuration)
-- [Usage Examples](#usage-examples)
-- [Repository Layout](#repository-layout)
-- [Testing](#testing)
-- [Contributing](#contributing)
-- [License](#license)
 
 ## Use Cases
 

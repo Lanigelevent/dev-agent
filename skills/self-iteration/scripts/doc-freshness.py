@@ -183,7 +183,7 @@ def scan(root, truth):
         ("F3", VERSION_PATTERNS, "version", truth["version"]),
         ("F4", re.compile(r"\b(\d+)\s*(?:个工具|工具\b)"), "mcp_tools",
          truth["mcp_tools"]),
-        ("F5", re.compile(r"(?<![\d.])(\d+)\s*项"), "tests", truth["tests"]),
+        ("F5", re.compile(r"(\d+)\s*项"), "tests", truth["tests"]),
     ]
     for doc, line in doc_lines(root):
         for fid, pat, key, expect in patterns:
