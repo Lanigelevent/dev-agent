@@ -190,15 +190,18 @@ def main():
                     errors="replace", timeout=args.timeout)
                 ok = (p.returncode == 0)
             except subprocess.TimeoutExpired:
-                ok = False
+                # 超时既不是「测试抓住变异」也不是「测试盲区」：单列 errored，
+                # 不进 kill_rate 分母，否则超时会让 kill_rate 虚高
+                ok = None
                 errored += 1
                 kind = kind + "(超时)"
-            if ok:
+            if ok is True:
                 survived += 1
-            else:
+            elif ok is False:
                 killed += 1
             detail.append({"index": idx, "lineno": lineno, "kind": kind,
-                           "killed": not ok})
+                           "killed": (ok is False),
+                           "errored": (ok is None)})
     finally:
         shutil.copyfile(Path(tmpdir) / "orig.py", tp)
         shutil.rmtree(tmpdir, ignore_errors=True)
@@ -207,10 +210,13 @@ def main():
         "ok": True, "mode": "mutation-sampler",
         "target": args.target, "tests": args.tests,
         "sites_total": total, "sampled": n,
-        "killed": killed, "survived": survived,
+        "killed": killed, "survived": survived, "errored": errored,
         "kill_rate": None if rate is None else round(rate, 4),
-        "survived_detail": [d for d in detail if not d["killed"]],
+        "survived_detail": [d for d in detail if not d["killed"] and
+                            not d["errored"]],
+        "errored_detail": [d for d in detail if d["errored"]],
         "note": "killed=测试抓住变异；survived=测试盲区（补行为断言的候选点）；"
+                "errored=测试运行超时（不计入 kill_rate，需调大 --timeout 或缩短用例）；"
                 "原文件已恢复（finally 保证）",
     }
     if args.out:

@@ -1,6 +1,6 @@
 {
   "schema": "coverage-baseline/1",
-  "generated_at": "2026-12-04T02:57:49+08:00",
+  "generated_at": "2026-12-02T12:30:00+08:00",
   "scope": {
     "source": [
       "skills",
@@ -18,7 +18,7 @@
     "platform": "win32"
   },
   "tolerance_pct": 0.5,
-  "overall_pct": 75.24,
+  "overall_pct": 75.19,
   "files": {
     "agent/__init__.py": {
       "pct": 100.0,
@@ -401,7 +401,7 @@
       "covered": 43
     },
     "skills/self-iteration/scripts/release-gate.py": {
-      "pct": 86.93,
+      "pct": 89.46,
       "statements": 313,
       "covered": 280
     },
@@ -419,16 +419,11 @@
       "pct": 78.57,
       "statements": 140,
       "covered": 110
-    },
-    "skills/self-iteration/scripts/transport-corruption-scan.py": {
-      "pct": 82.0,
-      "statements": 56,
-      "covered": 46
     }
   },
   "platform_optional": [],
   "measure_meta": {
-    "source": "Manual update: release-gate.py coverage updated from CI run 47170858984; transport-corruption-scan.py added (estimated 82%)",
-    "note": "release-gate.py dropped 2.53% due to README_VER_PTR dual-form assertion addition; transport-corruption-scan.py is new file from round-264"
+    "source": "GitHub Actions windows-latest x 3.12 (run 46728649028) + local 3.12.13 measure",
+    "note": "baseline re-recorded against CI runner environment; per-file values from CI log where available"
   }
 }

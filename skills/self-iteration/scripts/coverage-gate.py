@@ -138,12 +138,9 @@ def _measure(root, tests, python, keep_data=False):
             runs.append({"pattern": pattern, "rc": rc,
                          "elapsed_sec": round(time.monotonic() - t0, 3),
                          "tail": tail})
-            # 失败时附 stderr 末 15 行——unittest 把断言 traceback 写 stderr，
-            # 只留末行无法定位根因（Windows CI test_transport_corruption 实踩）
             if rc != 0:
-                err_tail = "\n".join(err.strip().splitlines()[-15:])
-                raise GateError("测试失败（%s rc=%d，末行: %s）\nstderr 末 15 行:\n%s"
-                                % (pattern, rc, tail, err_tail))
+                raise GateError("测试失败（%s rc=%d，末行: %s）——覆盖率测量"
+                                "作废，先修测试" % (pattern, rc, tail))
         rc, out, err = _run([python, "-m", "coverage", "combine", "--rcfile",
                              str(rc_file)], work, env)
         if rc != 0:

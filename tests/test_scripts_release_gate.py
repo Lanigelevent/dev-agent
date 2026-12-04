@@ -122,5 +122,74 @@ class GitStateSelfExclusionTests(unittest.TestCase):
                          "out 证据被豁免，但 other.txt 仍须判红")
 
 
+class ReadmeVersionFormTests(unittest.TestCase):
+    """A-01 双形态：README 字面量或「版本见 plugin.json」指针，二者必居其一。"""
+
+    def setUp(self):
+        self.mod = _load()
+
+    def test_literal_form_returns_version(self):
+        value, line, err = self.mod._readme_ver("**版本 2.111.0** ｜ 说明\n")
+        self.assertEqual(value, "2.111.0")
+        self.assertIsNone(err)
+        self.assertEqual(line, 1)
+
+    def test_pointer_form_returns_sentinel(self):
+        value, line, err = self.mod._readme_ver(
+            "**版本见 [.zcode-plugin/plugin.json](.zcode-plugin/plugin.json)**\n")
+        self.assertEqual(value, "@pointer")
+        self.assertIsNone(err)
+        self.assertGreaterEqual(line, 1)
+
+    def test_pointer_form_plain_text_accepted(self):
+        value, _, err = self.mod._readme_ver(
+            "版本见 .zcode-plugin/plugin.json（唯一事实源）\n")
+        self.assertEqual(value, "@pointer")
+        self.assertIsNone(err)
+
+    def test_neither_form_is_error(self):
+        value, _, err = self.mod._readme_ver("README 没有版本说明\n")
+        self.assertIsNone(value)
+        self.assertIn("既无", err)
+
+    def test_literal_wins_when_both_present(self):
+        # 同时存在时以字面量为准（旧形态优先，保持向后兼容）
+        text = ("**版本 1.2.3**\n版本见 .zcode-plugin/plugin.json\n")
+        value, _, err = self.mod._readme_ver(text)
+        self.assertEqual(value, "1.2.3")
+        self.assertIsNone(err)
+
+    def test_check_version_sync_pointer_passes(self):
+        """整链：README 指针形态时 version_sync 判 PASS（@pointer 不比数值）。"""
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / ".zcode-plugin").mkdir()
+            (root / ".zcode-plugin" / "plugin.json").write_text(
+                '{"version": "2.200.0"}', encoding="utf-8")
+            (root / "pyproject.toml").write_text(
+                '[project]\nname = "x"\nversion = "2.200.0"\n', encoding="utf-8")
+            (root / "mcp").mkdir()
+            (root / "mcp" / "review_mcp.py").write_text(
+                'SERVER_INFO = {"name": "x", "version": "2.200.0"}\n',
+                encoding="utf-8")
+            (root / "README.md").write_text(
+                "**版本见 [.zcode-plugin/plugin.json](.zcode-plugin/plugin.json)**\n",
+                encoding="utf-8")
+            (root / "docs").mkdir()
+            (root / "docs" / "DEVELOPMENT.md").write_text(
+                "1. 版本唯一事实源是 plugin.json 的 version（当前 2.200.0）；\n",
+                encoding="utf-8")
+            (root / "docs" / "BASELINE-HISTORY.md").write_text(
+                "2026-01-01：version 升 **2.200.0**，测试 1→2。\n",
+                encoding="utf-8")
+            res = self.mod.check_version_sync(root)
+            self.assertEqual(res["status"], "PASS", res.get("errors"))
+            readme = [s for s in res["sources"]
+                      if s["source"] == "README 头条"][0]
+            self.assertTrue(readme["ok"])
+            self.assertEqual(readme.get("note"), "pointer-to-truth")
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1,7 +1,7 @@
 {
  "schema": "smoke-manifest/1",
  "criteria": "D-049 A：post-C 实测最快 200 项（<0.5s 档），round-92 冻结；每 20 轮 full 对账（round-112 审计）",
- "count": 208,
+ "count": 212,
  "tests": [
   "test_agent.TestAciStageTwo.test_graph_rank_pulls_import_neighbors",
   "test_agent.TestAciStageTwo.test_list_tree_bounded_and_jailed",
@@ -210,6 +210,10 @@
   "test_round_gate.CloseVerbTests.test_close_light_single_run_passes",
   "test_round_gate.CloseVerbTests.test_close_full_requires_two_logs",
   "test_scripts_mutation_sampler.MutationSamplerTests.test_restore_guarantee",
-  "test_scripts_provider_host.ProviderHostFlowTests.test_pending_writes_prompt_and_meta"
+  "test_scripts_provider_host.ProviderHostFlowTests.test_pending_writes_prompt_and_meta",
+  "test_doc_freshness_versions.TestDocFreshnessVersions.test_badge_drift_detected",
+  "test_doc_freshness_versions.TestDocFreshnessVersions.test_table_drift_detected",
+  "test_doc_freshness_versions.TestDocFreshnessVersions.test_historical_line_skipped",
+  "test_doc_freshness_versions.TestDocFreshnessVersions.test_body_drift_detected"
  ]
 }

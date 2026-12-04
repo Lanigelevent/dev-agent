@@ -91,6 +91,28 @@ class MutationSamplerTests(unittest.TestCase):
         self.assertEqual(d["killed"], 1)
         self.assertEqual(d["survived"], 0)
 
+    def test_timeout_branch_marks_errored(self):
+        """subprocess 超时走 TimeoutExpired 分支：单列 errored、不计 killed、
+        kill_rate 不含分母，且原文件仍恢复（超时路径也受 finally 保护）。"""
+        target = self.tmp / "mod_to.py"
+        target.write_text(SAMPLE, encoding="utf-8")
+        tests = self.tmp / "test_to.py"
+        tests.write_text(
+            "import time\n\n\ndef test_slow():\n    time.sleep(5)\n",
+            encoding="utf-8")
+        rc, out = self._invoke(["run", "--target", str(target),
+                                "--tests", str(tests),
+                                "--max-mutants", "1", "--timeout", "1"])
+        d = json.loads(out)
+        self.assertEqual(rc, 0)
+        self.assertEqual(d["errored"], 1, d)
+        self.assertEqual(d["killed"], 0, "超时不得算作被杀（否则 kill_rate 虚高）")
+        self.assertEqual(d["survived"], 0)
+        self.assertIsNone(d["kill_rate"], "分子分母皆 0 时 kill_rate 为 None")
+        self.assertTrue(d["errored_detail"], d)
+        self.assertIn("超时", d["errored_detail"][0]["kind"])
+        self.assertEqual(target.read_text(encoding="utf-8"), SAMPLE)
+
     def test_missing_target_returns_2(self):
         rc, out = self._invoke(["run", "--target", str(self.tmp / "no.py"),
                                 "--tests", str(self.tmp / "no_test.py")])

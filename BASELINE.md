@@ -184,7 +184,7 @@
 - multi-agent-review: 404
 - production-guardrails: 290
 - eval-harness: 481
-- self-iteration: 267
+- self-iteration: 255
 - orchestrator: 78
 - code-review: 44
 - repair: 55

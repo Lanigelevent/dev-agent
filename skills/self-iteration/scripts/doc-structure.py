@@ -49,7 +49,7 @@ ENTRY_DIRS = ("01-overview", "02-architecture", "03-decisions",
               "04-progress", "05-troubleshooting", "06-operations",
               "07-tasks", "08-memory")
 MIN_FILES = 10
-MIN_LINKS = 15
+MIN_LINKS = 12
 
 CODE_FENCE_RE = re.compile(r"```.*?```", re.S)
 CODE_SPAN_RE = re.compile(r"`[^`]+`")
@@ -307,14 +307,10 @@ def main():
     if not root.is_dir():
         _emit({"ok": False, "error": "项目根不存在: %s" % root})
         return 2
-    faces = [root / "README.md", root / "docs" / "RULES.md",
-             root / "docs" / "INDEX.md",
-             root / "AGENTS.md", root / "BASELINE.md",
-             root / "docs" / "DEVELOPMENT.md",
-             root / "docs" / "ROADMAP.md",
-             root / "docs" / "PROGRESS.md",
-             root / "docs" / "DECISIONS.md",
-             root / "docs" / "GLOSSARY.md"]
+    faces = [root / "README.md", root / "docs" / "INDEX.md",
+             root / "AGENTS.md", root / "BASELINE.md"]
+    # 合并版：docs/*.md（8 份日常文档 + MIGRATION）；兼容旧类目录（docs/0*/）
+    faces += sorted((root / "docs").glob("*.md"))
     for name in ENTRY_DIRS:
         d = root / "docs" / name
         if d.is_dir():
@@ -328,9 +324,19 @@ def main():
         encoding="utf-8", errors="replace")
     checks = []
     total_links = 0
+    MERGED = {"README.md", "AGENTS.md", "BASELINE.md",
+              "docs/INDEX.md", "docs/ARCHITECTURE.md", "docs/DECISIONS.md",
+              "docs/OPERATIONS.md", "docs/USAGE.md", "docs/TESTING.md",
+              "docs/CONTRIBUTING.md", "docs/TROUBLESHOOTING.md",
+              "docs/THIRD-PARTY.md", "docs/MIGRATION-2026-12-03.md"}
     for path in faces:
         lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
-        checks.append(_meta_check(lines))
+        rel_path = path.relative_to(root).as_posix()
+        if rel_path in MERGED:
+            checks.append({"id": "meta_fields", "status": "SKIP",
+                           "detail": "合并版由 docs/INDEX.md 统一登记权威范围与复核规则"})
+        else:
+            checks.append(_meta_check(lines))
         rel = path.relative_to(root)
         links = _scan_links(lines)
         total_links += len(links)

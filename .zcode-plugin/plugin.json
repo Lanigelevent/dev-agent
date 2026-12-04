@@ -9,9 +9,8 @@
   "commands": "./commands",
   "mcpServers": {
     "code-review": {
-      "command": "py",
+      "command": "python",
       "args": [
-        "-3",
         "${CLAUDE_PLUGIN_ROOT}/mcp/review_mcp.py"
       ],
       "env": {

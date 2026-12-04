@@ -1,0 +1,14 @@
+{
+  "version": "2.111.0",
+  "tests": 950,
+  "scripts": 93,
+  "mcp_tools": 16,
+  "skills": 13,
+  "generated_at": "2026-12-03T08:23:24Z",
+  "source": {
+    "version": ".zcode-plugin/plugin.json",
+    "tests": "unittest discover -s tests",
+    "scripts": "skills/*/scripts/*.py",
+    "mcp_tools": "mcp/review_mcp.py code_review_*"
+  }
+}

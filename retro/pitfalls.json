@@ -1230,11 +1230,11 @@
       "id": "99f06d6f1632",
       "category": "手工",
       "description": "【坑】写记忆时把项目记忆误指到用户级 auto-memory（两处同名 MEMORY.md），Edit 报 0 命中才发现路径不对",
-      "root_cause": "MEMORY.md 同时存在于用户 scope 与项目 .workbuddy/memory/，操作时只凭文件名未按项目根解析绝对路径",
+      "root_cause": "MEMORY.md 同时存在于用户 scope 与项目 .agent-memory/memory/，操作时只凭文件名未按项目根解析绝对路径",
       "countermeasure": "记忆写入先按项目根拼路径并用 Read 确认行数/内容再 Edit；用户级 auto-memory 不承载项目状态",
-      "source": "round-47 执行过程实踩（C:/Users/<user>/.qoder-cn/memory vs .workbuddy/memory）",
+      "source": "round-47 执行过程实踩（C:/Users/<user>/.qoder-cn/memory vs .agent-memory/memory）",
       "status": "closed",
-      "closure_note": "复跑：grep -c \"dev-agent\" .workbuddy/memory/MEMORY.md（=1，项目级 MEMORY.md 按项目根绝对路径命中，非用户级 auto-memory）。"
+      "closure_note": "复跑：grep -c \"dev-agent\" .agent-memory/memory/MEMORY.md（=1，项目级 MEMORY.md 按项目根绝对路径命中，非用户级 auto-memory）。"
     },
     {
       "id": "9d3895093194",
@@ -2023,8 +2023,7 @@
       "root_cause": "长命令与含反斜杠转义的命令文本在传输层被注入乱串；≤15 行数据件 + 短命令拼接全程零损坏",
       "countermeasure": "新文件一律走「数据分件 Write + 垃圾标记探针 + 短命令装配 + py_compile」；禁长命令携带反斜杠转义",
       "source": "round-233 编辑链",
-      "status": "closed",
-      "closure_note": "检测面已代码化：round-264 transport-corruption-scan.py 入 session-probe 步骤 0 + CI，传输损坏不再可能静默入仓；数据分件预防纪律本轮 13 文件变更零新损坏实证有效（ROADMAP-HISTORY.md 历史 \\x08 损坏由新扫描发现并修复）"
+      "status": "open"
     },
     {
       "id": "3f336902c7e8",
@@ -2073,8 +2072,7 @@
       "root_cause": "mod.split('.')[0] 顶层片段在同包多模块场景产生假交集；同包碰撞是设计缺陷非实现笔误",
       "countermeasure": "匹配键改为模块全名+后缀链（pkg.calc → {pkg.calc, calc}）；契约测试必须双向断言（受影响必入 + 无关必斥）",
       "source": "round-235 编辑链",
-      "status": "closed",
-      "closure_note": "对策已落地并验证：test-select.py select_tests 模块全名+后缀链匹配（pkg.calc → {pkg.calc, calc}）；tests/test_test_select.py 双向契约断言在册（同包 pkg.calc/pkg.other 场景：受影响必入 + 无关必斥）"
+      "status": "open"
     },
     {
       "id": "5ce55126cca0",
@@ -2103,8 +2101,7 @@
       "root_cause": "长行内容经 Edit 工具下发时高频单字损坏；已验「python -c + 断言 + 回读核验」路径零损坏",
       "countermeasure": "文档增补一律走「python -c + 断言 + 回读核验」确定性路径，禁长行 Edit；大段内容分块（≤3 行/块）分批落",
       "source": "round-232 编辑链",
-      "status": "closed",
-      "closure_note": "检测面已代码化（同上 transport-corruption-scan.py）；python -c + 断言 + 回读核验纪律维持，本轮文档增补零损坏"
+      "status": "open"
     },
     {
       "id": "aa7eeb091cb3",
@@ -2113,8 +2110,7 @@
       "root_cause": "长命令与多行数据件在传输层仍偶发注入/丢行；数据分件+探针+编译+selftest 是当前最稳对策",
       "countermeasure": "维持数据分件装配纪律；新引擎类脚本必须带 --selftest 反向样例 verb（本轮实证其拦截价值）",
       "source": "round-234 编辑链",
-      "status": "closed",
-      "closure_note": "检测面已代码化（同上 transport-corruption-scan.py）；数据分件装配纪律 + --selftest 反向样例纪律维持，本轮零数据件损坏"
+      "status": "open"
     },
     {
       "id": "e483da475e30",
@@ -2213,8 +2209,7 @@
       "root_cause": "DEFAULT_FILES 为人工维护的核心清单，历轮治理脚本改动未纳入；publish-pipeline 含内网地址本就不应进公开仓，加剧清单判断难度",
       "countermeasure": "下轮评估将 release-gate/doc-freshness/bump-version 纳入清单（先做脱敏可行性核查）；publish-pipeline 明确排除",
       "source": "round-261 sync",
-      "status": "closed",
-      "closure_note": "round-265：DEFAULT_FILES 补 doc-freshness.py + tests/test_doc_freshness_versions.py（16→18）；脱敏扫描零敏感物（grep 192.168|ZCX|gitea|token 零命中）；dry-run 计划 2 文件零脱敏告警；test_publish_pipeline+test_doc_freshness_versions+test_scripts_selfiter 58 项全绿；session-probe 不调用 doc-freshness（公开仓 CI 无误红路径），其测试自包含（临时根构造）"
+      "status": "open"
     },
     {
       "id": "fcc2bce7c5f9",

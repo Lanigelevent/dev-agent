@@ -85,46 +85,6 @@ class TestSelfIteration(unittest.TestCase):
         self.assertEqual(rc, 1)
         self.assertTrue(any(f["kind"] == "unused_import" for f in data["findings"]))
 
-    def test_transport_corruption_scan_clean_and_catch(self):
-        rc, data, _, _ = run(SCRIPTS["transport-corruption-scan.py"],
-                             "--root", ROOT)
-        self.assertEqual(rc, 0, json.dumps(data["findings"], ensure_ascii=False))
-        self.assertGreater(data["scanned_files"], 200)
-        repo = FIXTURE["tmp"] / ("tc-" + self.id().split(".")[-1])
-        repo.mkdir()
-        _scripts_common._git(repo, ["init", "-q"])
-        (repo / "svc").mkdir(parents=True)
-        (repo / "svc" / "clean.py").write_text(
-            "import os\nprint(os.name)\n", encoding="utf-8")
-        (repo / "svc" / "bad_repl.py").write_text(
-            "# garbled: \ufffd\ufffd\nimport os\n", encoding="utf-8")
-        (repo / "svc" / "bad_ctrl.py").write_text(
-            "import os\nprint('a\x01b')\n", encoding="utf-8")
-        (repo / "svc" / "bad_syntax.py").write_text(
-            "def broken(:\n    pass\n", encoding="utf-8")
-        (repo / "docs").mkdir(parents=True)
-        (repo / "docs" / "clean.md").write_text(
-            "# clean doc\n\nno corruption here.\n", encoding="utf-8")
-        (repo / "docs" / "bad_ctrl.md").write_text(
-            "# bad doc\x0bwith control char\n", encoding="utf-8")
-        (repo / "docs" / "not_syntax.md").write_text(
-            "this is not python code\njust plain text\n", encoding="utf-8")
-        _scripts_common._git(repo, ["add", "-A"])
-        rc, data, _, _ = run(SCRIPTS["transport-corruption-scan.py"],
-                             "--root", repo)
-        self.assertEqual(rc, 1)
-        rules = {f["rule"] for f in data["findings"]}
-        self.assertIn("replacement_char", rules)
-        self.assertIn("control_char", rules)
-        self.assertIn("syntax_error", rules)
-        self.assertEqual(data["scanned_files"], 7)
-        # .md 不触发 syntax_error（compile 仅 .py）
-        md_findings = [f for f in data["findings"] if f["path"].endswith(".md")]
-        self.assertFalse(any(f["rule"] == "syntax_error" for f in md_findings))
-        rc, _, _, _ = run(SCRIPTS["transport-corruption-scan.py"],
-                         "--root", FIXTURE["tmp"] / "nope-dir")
-        self.assertEqual(rc, 2)
-
     def test_session_probe_green(self):
         rc, data, _, _ = run(SCRIPTS["session-probe.py"], "--root", ROOT)
         self.assertEqual(rc, 0, json.dumps(data, ensure_ascii=False)[:800])

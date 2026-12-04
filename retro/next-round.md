@@ -1,5 +1,61 @@
 # 下一轮开局检查单
 
+> round-263 收官（2026-12-03）：**维护轮——坑台账收口 + 文档计数同步 + 公开仓终验确认**（v2.111.0 不增版本，测试 **950 不变**、脚本 **93 不变**、工具 **16 不变**）。
+> 坑入册即结×2（8dd5de29a875：bump-version guard 已修复；619744008fae：公开仓 nightly 红已修复）；台账 287 / open 5 / closed 258 / archived 24。
+> 文档计数同步：README/PROGRESS 坑台账 open 7→5、closed 256→258；hardcoded-counts 假阳性修复（"6 项全绿"→"全绿"避免 H4 正则误匹配）。
+> 五检全绿（freshness/drift/structure/hardcoded-counts/dead-code）。公开仓 CI 全绿确认。
+> 下一轮（round-264）见第 227 条。
+>
+> round-262 补充（2026-12-03）：**公开仓 CI 预存红修复 + 同步补全**（v2.111.0 不增版本，测试 **950 不变**、脚本 **93 不变**、工具 **16 不变**）。
+> 根因：test_round_gate.py 两处 `with tmpspace.create(...) as tmp:` 误用（tmpspace.create 返回 PosixPath，不支持上下文管理器协议）→ 改用 create() + addCleanup(release) 模式。
+> sync-public DEFAULT_FILES 追加 test_bump_version/test_round_gate/test_xdist_audit（16→19）；同步 3 文件到公开仓 + GitHub API 更新文档计数 906→909。
+> GitHub CI 全绿（windows 3.11/3.12/3.13 + ubuntu 3.11/3.12/3.13）。提交 bc58bc7（本地）→ ecc3e88（公开仓）。
+>
+> round-262 收官（2026-12-03）：**积压修复轮——bump-version guard 扩展 + 公开仓同步清单扩充**（v2.111.0 不增版本，测试 **948→950**、脚本 **93 不变**、工具 **16 不变**）。
+> ①c 完成：COUNT_TESTS_LINE_GUARD 扩展「全量测试」分支 + docs/PROGRESS.md 入 COUNT_TESTS_FILES + _count_truth 模块缓存修复（Python 3.12 discover 路径校验冲突）；+2 契约（全量测试行改写 + 历史值跳过）。
+> ①b 完成：bump-version.py 加入 sync-public DEFAULT_FILES（15→16），脱敏零敏感物；doc-freshness/release-gate 暂不同步（依赖链缺口），评估报告 reports/sync-public-gap-assessment-r262.md。
+> 坑入册即结（fcc2bce7c5f9：Python 3.12 unittest discover sys.modules 路径校验冲突）。文档计数 949→950 四处同步 + COUNTS.json 重生成。五检全绿（freshness/drift/structure/hardcoded-counts/dead-code）。
+> 下一轮（round-263）见第 226 条。
+>
+> round-259 收官（2026-12-01）：**r256 管线实弹验证——raw 持久化活体捕获第三形状 + 零配额复解**（v2.111.0 不增版本，测试 **905→906**、脚本 **93 不变**、工具 **16 不变**）。
+> qianfan n=5 实弹：5/5 完成 0 errors、raw 全落盘（含 unparsed）；活体捕获 {"issues":[...]} 第三形状→解析器泛化（任意键名 finding 形状列表）→零配额 reparse 复解 unparsed 1→0、findings 4→10——「可诊断可恢复」闭环活体证明。
+> 公开仓 CI 实查仍未同步（#44 停 11-29），终验维持操作员侧。本批实弹证据 reports/_work/qf-r256-verify（gitignored，数字已入本轮记录）。
+> light 单跑 641.68 秒（902 passed + 4 skip）。台账 277 / open 5 / closed 248 / archived 24。
+> 下一轮（round-260）见第 223 条。
+>
+> round-258 收官（2026-11-30）：**依赖刷新第二十跑——coverage 7.18.0 锁定向升级**（v2.111.0 不增版本，测试 **905 不变**、脚本 **93 不变**、工具 **16 不变**）。
+> coverage 7.17.5→7.18.0（锁定向+venv 双面+requirements 哈希块重导出）；三矩阵零漂移；license PASS；uv.lock revision 3→5 迁移与项目版本停滞 2.99→2.111 顺修；hypothesis/packaging/pyyaml 传递升级照拒。
+> full 双跑 660.07/590.65 秒（`logs/suite-r258-run1/2.log`，901 passed + 4 skip）。台账 277 / open 5 / closed 248 / archived 24。下一锚点约 r268。
+> 下一轮（round-259）见第 222 条。
+>
+> round-257 收官（2026-11-30）：**依赖刷新第二十跑锚点预备——只读探测**（v2.111.0 不增版本，测试 **905 不变**、脚本 **93 不变**、工具 **16 不变**）。
+> 探测：coverage 7.18.0 可升（直接 dev，新增漂移）+ 三项传递升级照拒；裁定 r258 锚点轮执行第二十跑（全套流程）；公开仓 CI 实查仍未同步（#44 停 11-29），终验维持操作员侧。
+> 本轮零代码 light 单跑 660.54 秒（901 passed + 4 skip）。台账 277 / open 5 / closed 248 / archived 24。
+> 下一轮（round-258）见第 221 条。
+>
+> round-256 收官（2026-11-30）：**评测管线可诊断可恢复——raw 持久化 + reparse + 熔断冷却重试**（v2.111.0 不增版本，测试 **901→905**、脚本 **93 不变**、工具 **16 不变**）。
+> openai 路径 raw 落盘（unparsed 可回溯）+ reparse 子命令（解析器修后零配额重解）+ 熔断冷却重试（不再烧样本，errors 带终态标记）+ 解析器 prose-object 容忍；公开仓 CI 实查未同步（#44 停在 11-29），终验维持操作员侧。
+> light 单跑 702.77 秒（901 passed + 4 skip）。台账 277 / open 5 / closed 248 / archived 24。
+> 下一轮（round-257）见第 220 条。
+>
+> round-255 收官（2026-11-30）：**宿主臂扩样 n=100 完成——千帆个人版 qianfan-code-latest**（v2.111.0 不增版本，测试 **899→901**、脚本 **93 不变**、工具 **16 不变**）。
+> SWRBench n=100：100/100 全部完成、errors=0、82 findings（高21/中43/低18）、unparsed 23/100 如实；跨批模型/网关不同只看趋势不并池（12→30→100 序列成立）。
+> 修复：chat_completions_url 保留 base 路径前缀（千帆 /v2 曾被剥成 404）+ 解析形状容忍（裸单条 finding 对象）+ fallback NameError 顺修；基线第三次重录。
+> light 单跑 682.21 秒（897 passed + 4 skip）。台账 277 / open 5 / closed 248 / archived 24。
+> 下一轮（round-256）见第 219 条。
+>
+> round-254 收官（2026-11-30）：**宿主臂扩样 n=100 尝试——402 blocked 如实单列 + provider 失败原因透传修复**（v2.111.0 不增版本，测试 **898→899**、脚本 **93 不变**、工具 **16 不变**）。
+> SWRBench n=100：17/100 完成（49 findings 高9/中21/低19）、83 blocked=DeepSeek 402 余额耗尽（熔断放大）、1 unparsed；blocked_source=insufficient_balance 单列，扩样序列 12→30 不变。
+> 修复：cmd_review provider 失败原因透传（402/熔断/未配置）+ 确定性契约；改进候选=熔断冷却窗口烧样本（未实施）。
+> light 单跑 682.93 秒（895 passed + 4 skip，含 fake-ip 守卫 2 项诚实跳过）。台账 277 / open 5 / closed 248 / archived 24。
+> 下一轮（round-255）见第 218 条。
+>
+> round-253 收官（2026-11-30）：**维护全量推进——nightly 红面三根因修复 + 季度对账 + 发布闸补签**（v2.111.0 不增版本，测试 **897→898**、脚本 **93 不变**、工具 **16 不变**）。
+> 公开仓 nightly 存量红诊断（job 级 API 采证 + 无 .venv 克隆复现 12 项）三根因修复：testgen _pytest_exe 补 sys.executable/.venv-bin 回退；MCP refactor 去 .venv 硬闸（描述+pin 同轮刷新）；precision-gate 指纹 EOL 规范形（r238 同族）；test_apply_log_history_survives_retry 环境无关化（PYTHONDONTWRITEBYTECODE 钉空串）。
+> 季度对账零漂移：0.42% 复算成立（3/713、clean 零噪声 0.974）；台账 CI 系 4 条结案（open 10→5）；PROGRESS/README/DEVELOPMENT/ROADMAP/DECISIONS 八处漂移修复；发布闸 v2.111.0 全项 PASS。
+> full 双跑 510.53/476.15 秒（`logs/suite-r253-run1/2.log`，896 passed + 2 skip）。台账 277 / open 5 / closed 248 / archived 24。
+> 下一轮（round-254）见第 217 条。
+>
 > round-252 收官（2026-11-29）：**宿主臂扩样——SWRBench 30 样本**（v2.111.0 不增版本，测试 **897 不变**、脚本 **93 不变**、工具 **16 不变**）。
 > SWRBench 30 样本 → 73 findings（高×12/中×26/低×35，avg 2.4）；29/30 解析成功；与 ReviewBench n=12 构成双语料实证面。
 > light 单跑 268.64 秒。台账 277 / open 10 / closed 243 / archived 24。
@@ -340,7 +396,7 @@
 >
 > round-153 收官（2026-11-14）：**event-ledger 哈希链接入 + 覆盖重测**（v2.55.0，测试 **751 不变**、脚本 **85 不变**）。F4 结构改造落地（轮收官哈希链约定：AGENTS 第 4 步 + ops 文档；r141..153 摘要 3 条 verify 完好）；F6 覆盖重测 76.09% 持平、check 门 rc=0。ollama 复探仍 DOWN。台账不变（246 / open 5 / closed 217 / archived 24）。下一轮（round-154）见第 114 条。
 >
-> round-152 收官（2026-11-14）：**二轮审查即修 F1/F3/F5**（v2.54.0，测试 **749→751**、脚本 **85 不变**）。release-gate 解析器 +6 契约（红线 6 债清偿）+ smoke 208 + 运维表 +5；F2 Gitea CI 死配置与 F4 event-ledger 断链登记候选。测试债坑 1 条入册收口（246 / open 5 / closed 217 / archived 24）。下一轮（round-153）见第 114 条。
+> round-152 收官（2026-11-14）：**二轮审查即修 F1/F3/F5**（v2.54.0，测试 **749→751**、脚本 **85 不变**）。release-gate 解析器 +6 契约（红线 6 债清偿）+ smoke 208 + 运维表 +5；F2 internal Git service CI 死配置与 F4 event-ledger 断链登记候选。测试债坑 1 条入册收口（246 / open 5 / closed 217 / archived 24）。下一轮（round-153）见第 114 条。
 >
 > round-151 收官（2026-11-14）：**astgrep 适配器 WinError 206 修复**（v2.53.0，测试 **749 不变**、脚本 **85 不变**）。payload 文件传输替代 argv；103 文件 SAST 全量 0 错误。台账不变（245 / open 4 / closed 217 / archived 24）。r141..151 十一轮收官批次到此全部完成（ROADMAP §5.103 批次节关闭，逐轮条目 §5.98-§5.113 已落）。下一轮（round-152）见第 113 条。
 >
@@ -968,7 +1024,7 @@
     970/480/250→973/481/251 三处同步。收官待宿主负载恢复。
 111. [路线] **round-150：CII Best Practices 预填自查**（2026-11-13 新增）——
     实现已先行入库：reports/cii-bestpractices-precheck.md（13 判据逐条
-    映射仓内证据 + 操作员注册步骤；唯一 gap=内网 Gitea 无 https，外网
+    映射仓内证据 + 操作员注册步骤；唯一 gap=内网 internal Git service 无 https，外网
     发布时补）。操作员动作：照单注册 + 徽章回填 README。收官待负载。
 112. [路线] **round-151：astgrep 适配器 WinError 206 修复**（2026-11-13 全量推进轮）——
     实现已先行入库：payload 文件传输替代 argv（Windows 32K 上限），103 文件
@@ -978,10 +1034,10 @@
     （ollama 条件轮，探测先行）；③pip-audit nightly 首周观察（扫描器误报率
     与 CVE 时效性）。key 轮换检查（收官检查单第 1 条）。
 114. [路线] **round-153 候选**（round-152 收官登记，已全部落地）——①event-ledger 哈希链
-    接入轮流程（F4，round-153 落地）；②Gitea runner 注册与 self-check 移植
+    接入轮流程（F4，round-153 落地）；②internal Git service runner 注册与 self-check 移植
     （F2，操作员动作，仍开放）；③coverage-gate measure 重测（F6，round-153 落地）；
     ④第三方 judge（ollama 条件轮，r153 复探仍 DOWN）。
-115. [路线] **round-154 候选**（round-153 收官登记，已全部落地）——①Gitea runner 注册与
+115. [路线] **round-154 候选**（round-153 收官登记，已全部落地）——①internal Git service runner 注册与
     self-check 移植（F2 遗留，操作员动作）；②第三方 judge（ollama 条件轮）；
     ③CII badge 注册（操作员照单）；④pip-audit nightly 首周观察；⑤MCP 异步
     作业模式（设计稿 reports/proposal-mcp-async-r154.md，**待总监裁决**）。
@@ -989,88 +1045,88 @@
     （若 D-055 批准 submit/status 双工具 + jobs 资源，约一轮）；②scan SLO
     门禁化（latency-bench p95 阈值断言进 CI）**→ r155 落地（check 动词 + nightly
     接线 + 反向验证）**；③pip-audit 首周观察→ r155 落地（锁面零 CVE + venv 工具链
-    soupsieve CVE 升级清零）；④CII/Gitea runner（操作员，仍开放）。
+    soupsieve CVE 升级清零）；④CII/internal Git service runner（操作员，仍开放）。
     key 轮换检查（收官检查单第 1 条）。
 117. [路线] **round-156 候选**（round-155 收官登记，②③已落地）——①MCP 异步作业实现
     （D-055 待裁决，条件轮）；②SLO 门禁 nightly 首跑观察（红绿与时长对账）
     **→ r156 落地（5 runs/档实弹全 PASS，p95 0.094-0.116s 与基线一致）**；
     ③retro-report 防重跑护栏候选评估（--confirm-next 显式确认，r155 坑
     a5ba44db35ee 对策远期项）**→ r156 落地并结坑（真仓强制 --round N）**；
-    ④CII/Gitea runner（操作员，仍开放）。key 轮换检查（收官检查单第 1 条）。
+    ④CII/internal Git service runner（操作员，仍开放）。key 轮换检查（收官检查单第 1 条）。
 118. [路线] **round-157 候选**（round-156 收官登记，③已落地）——①MCP 异步作业实现
     （D-055 待裁决，条件轮）；②SLO 门禁 nightly CI 首跑观察（本地已 PASS，
     等 GitHub Actions nightly 实跑红绿）——**r157 复核：提交未推送（本地领先
     origin 8 提交），CI 未见到 r155/156 改动，条件不满足如实记录**；
     ③真仓强制 --round 的下游对账：round-gate close 对 close 面命令的约定复核
     （如有脚本化收官链路引用旧口径则同步）**→ r157 落地（MCP 面对账 + 全仓
-    引用面扫余均为叙述文本）**；④CII/Gitea runner（操作员，仍开放）。
+    引用面扫余均为叙述文本）**；④CII/internal Git service runner（操作员，仍开放）。
     key 轮换检查（收官检查单第 1 条）。
 119. [路线] **round-158 候选**（round-157 收官登记，②已落地）——①MCP 异步作业实现
     （D-055 待裁决，条件轮）；②行数基线结构候选评估：把 SKILL.md 行数基线
     并入 doc-freshness F 面（r157 新坑对策，消「改 SKILL.md 须手动同步
     BASELINE」的手动步骤）**→ r158 落地（F10 检查 + 3 契约，坑结案）**；
-    ③CII/Gitea runner（操作员，仍开放）。key 轮换检查（收官检查单第 1 条）。
+    ③CII/internal Git service runner（操作员，仍开放）。key 轮换检查（收官检查单第 1 条）。
 120. [路线] **round-159 候选**（round-158 收官登记，②已落地）——①MCP 异步作业实现
     （D-055 待裁决，条件轮）；②F10 下游对账复核（如引 doc-freshness 判据清单
     的文档还有 F1-F9 口径处需补 F10，全仓 grep 核对）**→ r159 落地
-    （DEVELOPMENT F1-F10，余留仅脚本 docstring 与冻结档案）**；③CII/Gitea runner
+    （DEVELOPMENT F1-F10，余留仅脚本 docstring 与冻结档案）**；③CII/internal Git service runner
     （操作员，仍开放）。key 轮换检查（收官检查单第 1 条）。
 121. [路线] **round-160 候选**（round-159 收官登记，②已落地）——①MCP 异步作业实现
     （D-055 待裁决，条件轮）；②suite_count_claim 首轮实战观察（r159 close 即
     首用，r160 开局复核其 PASS 证据）**→ r160 落地（首用 PASS 765==[765,765]）**；
-    ③CII/Gitea runner（操作员，仍开放）；**④台账清账轮（本轮自加）：五坑取证
+    ③CII/internal Git service runner（操作员，仍开放）；**④台账清账轮（本轮自加）：五坑取证
     结案，open 0 里程碑**。key 轮换检查（收官检查单第 1 条）。
 122. [路线] **round-161 候选**（round-160 收官登记，②已落地）——①MCP 异步作业实现
     （D-055 待裁决，条件轮）；②台账零未结后的首轮：维护轮候选（依赖刷新第九跑
     ——上次刷新 r149/r150 时点，按 P1-6 纪律镜像 dry-run 逐项探测 + 引擎矩阵
     复核）**→ r161 落地（12 项探测，唯一升级 ast-grep-py 补丁级，三矩阵零漂移）**；
-    ③CII/Gitea runner（操作员，仍开放）。key 轮换检查（收官检查单第 1 条）。
+    ③CII/internal Git service runner（操作员，仍开放）。key 轮换检查（收官检查单第 1 条）。
 123. [路线] **round-162 候选**（round-161 收官登记，②已落地）——①MCP 异步作业实现
     （D-055 待裁决，条件轮）；②维护轮：540s 触发线观察复核（r160/r161 run2
     间歇越线，若续现三连则提级总监裁量 xdist worker 数）或双新检查首周观察
     收口**→ r162 落地（裁决跑 465.85/475.57s 双回落线内——间歇未三连，观察解除；
-    双新检查四轮零误报收口）**；③CII/Gitea runner（操作员，仍开放）。
+    双新检查四轮零误报收口）**；③CII/internal Git service runner（操作员，仍开放）。
     key 轮换检查（收官检查单第 1 条）。
 124. [路线] **round-163 候选**（round-162 收官登记，②已落地）——①MCP 异步作业实现
     （D-055 待裁决，条件轮）；②维护轮候选（依赖刷新第十跑锚点或按需提案）
     **→ r163 落地（scorecard 恢复每轮结算 + coverage 复测容差内 + 约定缺口
-    登记）**；③CII/Gitea runner（操作员，仍开放）。key 轮换检查（收官检查单
+    登记）**；③CII/internal Git service runner（操作员，仍开放）。key 轮换检查（收官检查单
     第 1 条）。
 125. [路线] **round-164 候选**（round-163 收官登记，②已落地）——①MCP 异步作业实现
     （D-055 待裁决，条件轮）；②结构候选：org-scorecard 并入 round-gate close
     检查链（约定「每轮结算」机械化，+契约含反向验证；约一轮）**→ r164 落地
     （close 第八项检查 scorecard_budget，WARN 不阻断/EXCEEDED 判红，
-    17 open 坑反向验证实弹）**；③CII/Gitea runner（操作员，仍开放）。
+    17 open 坑反向验证实弹）**；③CII/internal Git service runner（操作员，仍开放）。
     key 轮换检查（收官检查单第 1 条）。
 126. [路线] **round-165 候选**（round-164 收官登记，②已落地）——①MCP 异步作业实现
     （D-055 待裁决，条件轮）；②维护轮候选（依赖刷新第十跑锚点——r161 第九跑后
     约十轮节奏）**→ r165 改道执行 CI 门禁接线对账（doc-structure 接线 +
-    mutation-sampler 登记修正 + PROGRESS L24 真值修复）**；③CII/Gitea runner
+    mutation-sampler 登记修正 + PROGRESS L24 真值修复）**；③CII/internal Git service runner
     （操作员，仍开放）。key 轮换检查（收官检查单第 1 条）。
 127. [路线] **round-166 候选**（round-165 收官登记，②已落地）——①MCP 异步作业实现
     （D-055 待裁决，条件轮）；②维护轮候选（依赖刷新第十跑——r161 第九跑后第七轮，
     节奏临近可跑）或 mutation-sampler 杀手分数复跑（r144 后新增 ~19 契约的杀伤力
     抽检，按需抽检性质）**→ r166 落地（round-gate 1.0 / doc-freshness 0.1→1.0，
-    +2 行为断言补盲区）**；③CII/Gitea runner（操作员，仍开放）。
+    +2 行为断言补盲区）**；③CII/internal Git service runner（操作员，仍开放）。
     key 轮换检查（收官检查单第 1 条）。
 128. [路线] **round-167 候选**（round-166 收官登记，②已落地）——①MCP 异步作业实现
     （D-055 待裁决，条件轮）；②维护轮候选（依赖刷新第十跑）**→ r167 落地
-    （12/12 已最新零升级，三矩阵一致；light 收官候选）**；③CII/Gitea runner
+    （12/12 已最新零升级，三矩阵一致；light 收官候选）**；③CII/internal Git service runner
     （操作员，仍开放）。key 轮换检查（收官检查单第 1 条）。
 129. [路线] **round-168 候选**（round-167 收官登记）——①**开局首动作：r166/r167
     双跑受阻补录**（负载恢复后 light 单跑 → close 两轮 → 哈希链，日志重写
     logs/suite-r166-run1.log + logs/suite-r167-run1.log）；②维护轮候选按需；
-    ③CII/Gitea runner（操作员）。key 轮换检查（收官检查单第 1 条）。
+    ③CII/internal Git service runner（操作员）。key 轮换检查（收官检查单第 1 条）。
 130. [路线] **round-169 候选**（round-168 收官登记）——①开局例行：核对
     HEAD 轮号与收官链（撞车纪律：开局门后先核 HEAD 轮号）；②维护轮候选
     （下一依赖刷新锚点 r170 前后或按需）；③MCP 异步作业实现（D-055 待
-    总监裁决，条件轮）；④CII/Gitea runner（操作员）。key 轮换检查（收官
+    总监裁决，条件轮）；④CII/internal Git service runner（操作员）。key 轮换检查（收官
     检查单第 1 条）。
 131. [路线] **round-170 候选**（round-169 收官登记）——①**开局首动作：r169
     补录**（负载恢复后 run1/run2 重跑重写日志 → close 169（light）→ 尾随
     commit，按 DEVELOPMENT §10 补录规程；含 2.71.0 发布闸证据）；②维护轮
     候选（依赖刷新第十一跑锚点 r170 前后）；③MCP 异步作业实现（D-055 待
-    总监裁决，条件轮）；④CII/Gitea runner（操作员）。key 轮换检查（收官
+    总监裁决，条件轮）；④CII/internal Git service runner（操作员）。key 轮换检查（收官
     检查单第 1 条）。
 132. [路线] **round-171 开局：三选一**（round-170 收官登记）——①tag 断档处置（v2.38–v2.72 未打 tag，
      D-035「tag 是唯一发布动作」不一致；待总监裁定是否补打/追认，tag 不可移动）；
@@ -1140,35 +1196,35 @@
 147. [路线] **round-186 候选**（round-185 收官登记）——①结构候选：close 门
      账本追加幂等性复核（r185 账本对账发现 r154 双记——_append_ledger_record
      无同轮去重，close 重跑会双记；如确证则加幂等守卫 + 反向验证，约一轮）；
-     ②维护轮：依赖刷新下一锚点约 r192（例行观察，未到）；③CII/Gitea
+     ②维护轮：依赖刷新下一锚点约 r192（例行观察，未到）；③CII/internal Git service
      runner（操作员）。key 轮换检查（收官检查单第 1 条）。
 148. [路线] **round-187 候选**（round-186 收官登记）——①维护轮：依赖刷新
      第十三跑锚点约 r192（例行观察，未到；r182 第十二跑后第 5 轮）；②CII/
-     Gitea runner（操作员）；③零候选时 light 观察轮（契约 797 首周观察）。
+     internal Git service runner（操作员）；③零候选时 light 观察轮（契约 797 首周观察）。
      key 轮换检查（收官检查单第 1 条）。
 149. [路线] **round-188 候选**（round-187 收官登记）——①维护轮：依赖刷新
-     第十三跑锚点约 r192（例行观察，未到）；②CII/Gitea runner（操作员）；
+     第十三跑锚点约 r192（例行观察，未到）；②CII/internal Git service runner（操作员）；
      ③零候选时 light 观察轮（契约 797 观察期延续）。
      key 轮换检查（收官检查单第 1 条）。
 150. [路线] **round-189 候选**（round-188 收官登记）——①弹窗修复实证观察：
      MCP 真作业冒烟（submit→done 全链）确认无黑窗（用户侧复证）；②维护轮：
-     依赖刷新第十三跑锚点约 r192（例行观察，未到）；③CII/Gitea runner
+     依赖刷新第十三跑锚点约 r192（例行观察，未到）；③CII/internal Git service runner
      （操作员）。key 轮换检查（收官检查单第 1 条）。
 151. [路线] **round-190 候选**（round-189 收官登记）——①维护轮：依赖刷新
-     第十三跑锚点约 r192（例行观察，临近）；②CII/Gitea runner（操作员）；
+     第十三跑锚点约 r192（例行观察，临近）；②CII/internal Git service runner（操作员）；
      ③零候选时 light 观察轮（契约 798 观察期延续）。
      key 轮换检查（收官检查单第 1 条）。
 152. [路线] **round-191 候选**（round-190 收官登记）——①维护轮候选：发布闸
      证据面顺序硬化候选评估（--out 写入先于 git_state 检查的证据面文件在重跑
      场景使树脏——闸内自查或先清 --out 的顺序修正，约一轮）；②MCP async
      家族 flaky 观察期重启（读写硬化后全量双跑零复现即观察收口）；③CII/
-     Gitea runner（操作员）。key 轮换检查（收官检查单第 1 条）。
+     internal Git service runner（操作员）。key 轮换检查（收官检查单第 1 条）。
 153. [路线] **round-192 候选**（round-191 收官登记）——①维护轮候选：MCP
      async 家族观察期复核（r190 硬化后连续全量轮零复现即收口）；②依赖刷新
-     第十四跑锚点约 r200（例行观察，未到）；③CII/Gitea runner（操作员）。
+     第十四跑锚点约 r200（例行观察，未到）；③CII/internal Git service runner（操作员）。
      key 轮换检查（收官检查单第 1 条）。
 154. [路线] **round-193 候选**（round-192 收官登记）——①维护轮候选：依赖
-     刷新第十四跑锚点约 r200（例行观察，未到）；②CII/Gitea runner（操作员）；
+     刷新第十四跑锚点约 r200（例行观察，未到）；②CII/internal Git service runner（操作员）；
      ③零候选时 light 观察轮（契约 801 观察期延续）。
      key 轮换检查（收官检查单第 1 条）。
 155. [路线] **round-194 起候选队列**（round-193 收官登记，吸收地图 Top10 滚动）——
@@ -1179,125 +1235,125 @@
      投毒扫描进 nightly（低成本）；⑥影子 git 检查点（编码循环 workspace 档）；
      ⑦repo_map 中心度排序单变量复评（D-031 重验，读设计不引依赖）；⑧Serena
      符号级取用对照实验；⑨SKILL.md 渐进披露规范对齐；⑩elicitation 承载批准书
-     交互（远期）。依赖刷新第十四跑锚点约 r200；CII/Gitea runner（操作员）。
+     交互（远期）。依赖刷新第十四跑锚点约 r200；CII/internal Git service runner（操作员）。
      key 轮换检查（收官检查单第 1 条）。
 156. [路线] **round-195 起执行队列**（round-194 收官登记；权威源=reports/upgrade-roadmap-r194.md 三阶段路线）——
      阶段一七项按序执行：①AB-07 ACI 工具面审计（S）；②AB-08 mcp-scan 进
      nightly（S）；③AB-09 工具描述规范（S，与②同轮）；④AB-12 Plan 工具面
      收窄（S）；⑤AB-17 repo_map 中心度复评（S-M，D-031 重验）；⑥AB-03 提示
      变更回归门（S-M）；⑦AB-15 原子 Edit/终端闸对照审计（S）。上游补研先行
-     （5 处 schema 缺口）；依赖刷新第十四跑锚点约 r200；CII/Gitea runner
+     （5 处 schema 缺口）；依赖刷新第十四跑锚点约 r200；CII/internal Git service runner
      （操作员）。key 轮换检查（收官检查单第 1 条）。
 157. [路线] **round-196 起执行队列**（round-195 收官登记；权威源=reports/upgrade-roadmap-r194.md）——
      阶段一剩余：②③AB-08 mcp-scan 进 nightly + AB-09 工具描述规范（一轮）；
      ④AB-12 Plan 工具面收窄（一轮）；⑤AB-17 repo_map 中心度复评（D-031
      重验实验，一轮）；⑥AB-03 提示变更回归门（一轮）；AB-15 已于 r195 完成。
-     依赖刷新第十四跑锚点约 r200；CII/Gitea runner（操作员）。key 轮换
+     依赖刷新第十四跑锚点约 r200；CII/internal Git service runner（操作员）。key 轮换
      检查（收官检查单第 1 条）。
 158. [路线] **round-197 起执行队列**（round-196 收官登记；权威源=reports/upgrade-roadmap-r194.md）——
      阶段一剩余：④AB-12 Plan 工具面收窄（一轮）；⑤AB-17 repo_map 中心度
      复评（D-031 重验实验，一轮）；⑥AB-03 提示变更回归门（一轮）。观察项：
      **首个 CI nightly 复核 mcp-scan 动态枚举**（ubuntu 上 tools 枚举成功→
      报告落 reports/mcp-scan/baseline.json）。依赖刷新第十四跑锚点约 r200；
-     CII/Gitea runner（操作员）。key 轮换检查（收官检查单第 1 条）。
+     CII/internal Git service runner（操作员）。key 轮换检查（收官检查单第 1 条）。
 159. [路线] **round-198 起执行队列**（round-197 收官登记；权威源=reports/upgrade-roadmap-r194.md）——
      阶段一仅余：⑥AB-03 提示变更回归门（一轮；promptfoo CLI 复用可行性
      评估先行，不可行则 precision-gate 加声明层）。观察项：首个 CI nightly
      复核 mcp-scan 动态枚举（ubuntu tools 枚举→baseline 落盘）。AB-12/AB-17
      已于 r197 完成（后者=决定性负结果，终局证据）。依赖刷新第十四跑锚点
-     约 r200；CII/Gitea runner（操作员）。key 轮换检查（收官检查单第 1 条）。
+     约 r200；CII/internal Git service runner（操作员）。key 轮换检查（收官检查单第 1 条）。
 160. [路线] **round-198 执行队列**（round-197 收官登记；权威源=reports/upgrade-roadmap-r194.md）——
      阶段一收官项：⑥AB-03 提示变更回归门（promptfoo CLI 复用可行性评估
      先行，不可行则 precision-gate 加 YAML 声明层）。完成后阶段一（七项）
      全清，进阶段二（AB-01 trace 评分回挂起）。观察项：首个 CI nightly
      复核 mcp-scan 动态枚举（baseline 落盘）。依赖刷新锚点约 r200；CII/
-     Gitea runner（操作员）。key 轮换检查（收官检查单第 1 条）。
+     internal Git service runner（操作员）。key 轮换检查（收官检查单第 1 条）。
 161. [路线] **round-199 起执行队列**（round-198 收官登记；权威源=reports/upgrade-roadmap-r194.md 阶段二）——
      **阶段一开始**：①AB-01 trace.py 补 Langfuse 评分回挂+评测集导出
      （评测闭环第一块板，score API 上游补研先行）；②AB-02 质量指标
      pytest 化（依赖①评测集）。观察项：首个 CI nightly 复核 mcp-scan
-     动态枚举（baseline 落盘）。依赖刷新第十四跑锚点约 r200；CII/Gitea
+     动态枚举（baseline 落盘）。依赖刷新第十四跑锚点约 r200；CII/internal Git service
      runner（操作员）。key 轮换检查（收官检查单第 1 条）。
 162. [路线] **round-200 起执行队列**（round-199 收官登记；权威源=reports/upgrade-roadmap-r194.md 阶段二）——
      **依赖刷新第十四跑锚点到（r200，专属轮）**：镜像 dry-run 逐项探测+
      三引擎矩阵重测（87 脚本口径）；完成后阶段二续：②AB-02 质量指标
      pytest 化（judge 指标集，依赖①已就绪）。观察项：首个 CI nightly
-     复核 mcp-scan 动态枚举（baseline 落盘）。CII/Gitea runner（操作员）。
+     复核 mcp-scan 动态枚举（baseline 落盘）。CII/internal Git service runner（操作员）。
      key 轮换检查（收官检查单第 1 条）。
 163. [路线] **round-201 起执行队列**（round-200 收官登记；权威源=reports/upgrade-roadmap-r194.md 阶段二）——
      阶段二续：②AB-02 质量指标 pytest 化（judge 指标集，AB-01 评测集
      导出器已就绪）。观察项：首个 CI nightly 复核 mcp-scan 动态枚举
-     （baseline 落盘）。下一依赖锚点约 r210。CII/Gitea runner（操作员）。
+     （baseline 落盘）。下一依赖锚点约 r210。CII/internal Git service runner（操作员）。
      key 轮换检查（收官检查单第 1 条）。
 164. [路线] **round-202 起执行队列**（round-201 收官登记；权威源=reports/upgrade-roadmap-r194.md 阶段二）——
      阶段二续：⑪AB-11 影子 git 检查点（编码循环 workspace 本地档 edit 前
      快照+一键回滚，Cline 方案复用）。观察项：首个 CI nightly 复核
-     mcp-scan 动态枚举（baseline 落盘）。下一依赖锚点约 r210；CII/Gitea
+     mcp-scan 动态枚举（baseline 落盘）。下一依赖锚点约 r210；CII/internal Git service
      runner（操作员）。key 轮换检查（收官检查单第 1 条）。
 165. [路线] **round-203 起执行队列**（round-202 收官登记；权威源=reports/upgrade-roadmap-r194.md 阶段二）——
      ①影子检查点 bare 判定上游补研（git worktree+separate --git-dir 判定
      序；裁决后定缺省值）；②阶段二续：⑧AB-18 Serena 符号级对照实验 或
      ⑫AB-13 Hooks 对照。观察项：首个 CI nightly 复核 mcp-scan 动态枚举。
-     下一依赖锚点约 r210；CII/Gitea runner（操作员）。key 轮换检查
+     下一依赖锚点约 r210；CII/internal Git service runner（操作员）。key 轮换检查
      （收官检查单第 1 条）。
 166. [路线] **round-204 执行队列**（round-203 收官登记；权威源=reports/upgrade-roadmap-r194.md 阶段二）——
      ①影子 init 延迟修复：shadow init 移到首个 fix 轮（wt 物理存在后）+
      core.bare=false 钉住（根因=init 时 wt 不存在 → bare init）；验收=
      缺省 on + code-task 全链 e2e 绿；②完成后阶段二续：⑧AB-18 Serena
      符号级对照实验 或 ⑫AB-13 Hooks 对照。观察项：首个 CI nightly 复核
-     mcp-scan 动态枚举。下一依赖锚点约 r210；CII/Gitea runner（操作员）。
+     mcp-scan 动态枚举。下一依赖锚点约 r210；CII/internal Git service runner（操作员）。
      key 轮换检查（收官检查单第 1 条）。
 167. [路线] **round-205 起执行队列**（round-204 收官登记；权威源=reports/upgrade-roadmap-r194.md 阶段二）——
      阶段二续：⑧AB-18 Serena 符号级取用对照实验（符号级 vs 整文件
      取窗的材料成本/命中对照）或 ⑫AB-13 Hooks 拦截器对照（五道闸改写
      返回查缺）。观察项：首个 CI nightly 复核 mcp-scan 动态枚举。
-     下一依赖锚点约 r210；CII/Gitea runner（操作员）。key 轮换检查
+     下一依赖锚点约 r210；CII/internal Git service runner（操作员）。key 轮换检查
      （收官检查单第 1 条）。
 168. [路线] **round-206 起执行队列**（round-205 收官登记；权威源=reports/upgrade-roadmap-r194.md 阶段二）——
      阶段二续：④AB-04 评测任务三件套重构（task/solver/validator 命名
      与目录约定）或 ㉑AB-21 SKILL.md 对齐。AB-13/17 已于 r205 完成
      （后者=已对齐零缺口终局）。观察项：首个 CI nightly 复核 mcp-scan
-     动态枚举。下一依赖锚点约 r210；CII/Gitea runner（操作员）。
+     动态枚举。下一依赖锚点约 r210；CII/internal Git service runner（操作员）。
      key 轮换检查（收官检查单第 1 条）。
 169. [路线] **round-207 起执行队列**（round-206 收官登记；权威源=reports/upgrade-roadmap-r194.md 阶段二）——
      阶段二续：④AB-04 评测任务三件套重构（task/solver/validator 命名
      与目录约定）。观察项：首个 CI nightly 复核 mcp-scan 动态枚举。
-     下一依赖锚点约 r210；CII/Gitea runner（操作员）。key 轮换检查
+     下一依赖锚点约 r210；CII/internal Git service runner（操作员）。key 轮换检查
      （收官检查单第 1 条）。
 170. [路线] **round-208 起执行队列**（round-207 收官登记；权威源=reports/upgrade-roadmap-r194.md 阶段二）——
      **阶段二七项全清**（AB-01/02/03/04/11/13/15/17/21 全部落地或审计
      确认已对齐；终局结论不再重议）。进阶段三条件轮（AB-06 DSPy / AB-20
      记忆管线 / AB-10 elicitation / AB-14 沙箱——逐项总监裁决）或维护轮
      （依赖刷新第十四跑锚点约 r210）。观察项：首个 CI nightly 复核
-     mcp-scan 动态枚举。CII/Gitea runner（操作员）。key 轮换检查
+     mcp-scan 动态枚举。CII/internal Git service runner（操作员）。key 轮换检查
      （收官检查单第 1 条）。
 171. [路线] **round-209 起执行队列**（round-208 收官登记；权威源=reports/upgrade-roadmap-r194.md）——
      依赖刷新第十五跑锚点 r210（下一轮即到——专属轮）；完成后阶段三
      条件轮逐项总监裁决（AB-06/20/10/14——需总监批准不自行启动）。
-     观察项：CI nightly mcp-scan 枚举复核。CII/Gitea runner（操作员）。
+     观察项：CI nightly mcp-scan 枚举复核。CII/internal Git service runner（操作员）。
      key 轮换检查（收官检查单第 1 条）。
 172. [路线] **round-210 执行队列**（round-209 收官登记）——依赖刷新第十五跑
      专属轮：pyproject 白名单内依赖版本刷新（uv lock --upgrade-package 逐包
      定向，清华镜像）+ 测试双跑 + release-gate + 版本增补；无可用升级如实
      N/A 记录。完成后回维护轮节奏或总监裁决阶段三条件轮。观察项：CI
-     nightly mcp-scan 枚举复核；CII/Gitea runner（操作员）；key 轮换检查
+     nightly mcp-scan 枚举复核；CII/internal Git service runner（操作员）；key 轮换检查
      （收官检查单第 1 条）。
 173. [路线] **round-211 起执行队列**（round-210 收官登记）——回维护轮节奏；
      阶段三条件轮（AB-06 DSPy / AB-20 记忆管线 / AB-10 elicitation / AB-14
      沙箱）逐项总监裁决（需总监批准不自行启动）。观察项：CI nightly
-     mcp-scan 枚举复核（操作员）。CII/Gitea runner（操作员）。key 轮换
+     mcp-scan 枚举复核（操作员）。CII/internal Git service runner（操作员）。key 轮换
      检查（收官检查单第 1 条）。**依赖双面核验纪律**：刷新轮必须 lock
      grep + uv pip list 比对；探针先证工具可用再信输出（31f6c8f13828）。
 174. [路线] **round-212 起执行队列**（round-211 收官登记）——维护轮节奏持续；
      阶段三条件轮（AB-06 DSPy / AB-20 记忆管线 / AB-10 elicitation / AB-14
      沙箱）逐项总监裁决（需批准不自行启动）。观察项：CI nightly mcp-scan
-     枚举复核（操作员）。CII/Gitea runner（操作员）。key 轮换检查
+     枚举复核（操作员）。CII/internal Git service runner（操作员）。key 轮换检查
      （收官检查单第 1 条）。依赖双面核验纪律延续（31f6c8f13828）。
 175. [路线] **round-213 起执行队列**（round-212 收官登记）——**吸收列表
      对账收口后仅余两条工作流**：①维护轮节奏（五检+观察项扫描）；
      ②阶段三条件轮 6 项（AB-06/10/14/16/20/22）逐项总监裁决（需批准
      不自行启动）。观察项：CI nightly mcp-scan 枚举复核（操作员）。
-     CII/Gitea runner（操作员）。key 轮换检查（收官检查单第 1 条）。
+     CII/internal Git service runner（操作员）。key 轮换检查（收官检查单第 1 条）。
      依赖双面核验纪律延续（31f6c8f13828）。
 176. [路线] **round-214 起执行队列**（round-213 收官登记；阶段三已获总监
      2026-11-27 全量批准）——②AB-22 配方化（report-adapter preset YAML
@@ -1333,7 +1389,7 @@
      CII/key 轮换（操作员）。
 182. [路线] **round-219 起执行队列**（round-218 收官登记）——**吸收计划
      三阶段全清，回到维护轮节奏**（五检+观察项扫描）。观察项：CI
-     nightly mcp-scan 枚举复核（操作员）。CII/Gitea runner（操作员）。
+     nightly mcp-scan 枚举复核（操作员）。CII/internal Git service runner（操作员）。
      key 轮换检查（收官检查单第 1 条）。依赖双面核验纪律延续
      （31f6c8f13828）。下一依赖锚点约 r220（专属轮）。**改进候选待评估**：
      「scripts 必须含 reconfigure 自防御」静态判据（r214 候选）+
@@ -1348,17 +1404,17 @@
 183. [路线] **round-220 起执行队列**（round-219 收官登记）——**依赖刷新
      第十六跑锚点约 r220（专属轮）**：国内镜像逐包探测 + lock/venv 双面
      核验 + 三引擎矩阵重测；无升级如实记录。维护轮继续五检与观察项扫描：
-     CI nightly mcp-scan 枚举复核、CII/Gitea runner、key 轮换（操作员）。
+     CI nightly mcp-scan 枚举复核、CII/internal Git service runner、key 轮换（操作员）。
      S10 已落地，新增脚本按 main/_emit 约定自防御；污点测试临时副本已加固，
      不重复立项。提交后补跑 release-gate git_state 全项签核。
 184. [路线] **round-221 起执行队列**（round-220 收官登记）——回到维护轮节奏：
      五检（freshness/drift/structure/dead-code/secret）+ 观察项扫描。观察项：
-     CI nightly mcp-scan 枚举复核、CII/Gitea runner、key 轮换（操作员）；
+     CI nightly mcp-scan 枚举复核、CII/internal Git service runner、key 轮换（操作员）；
      MCP async `test_purge_guards` 本轮再次偶发，隔离 2.42s 通过，继续留观。
      下一依赖刷新锚点约 r230；提交后补跑 release-gate git_state 全项签核。
 185. [路线] **round-222 起执行队列**（round-221 收官登记）——继续维护轮：
      五检 + 观察项扫描；MCP async 家族已 27/27 全绿，`test_purge_guards`
-     继续留观但不阻塞。CI nightly mcp-scan 枚举复核、CII/Gitea runner、
+     继续留观但不阻塞。CI nightly mcp-scan 枚举复核、CII/internal Git service runner、
      key 轮换仍为操作员动作。下一依赖刷新锚点约 r230；提交后补跑
      release-gate git_state 全项签核。
 186. [路线] **round-223 开局：三选一**（round-222 收官登记）——①用户裁定数据集缓存清理（swe-out 98GB /
@@ -1428,3 +1484,14 @@
 214. [路线] **round-251 开局：三选一**（round-250 收官登记）——①宿主臂扩样（同模型多跑或更大样本集）；②维护轮；③等新任务。依赖锚点约 r258。
 215. [路线] **round-252 开局：三选一**（round-251 收官登记）——①宿主臂扩样（SWRBench 更大样本集，DeepSeek key 已有）；②维护轮；③等新任务。依赖锚点约 r258。
 216. [路线] **round-253 开局：三选一**（round-252 收官登记）——①宿主臂继续扩样至 n=100（需更多 API token）；②维护轮；③等新任务。依赖锚点约 r258。
+217. [路线] **round-254 开局：三选一**（round-253 收官登记）——①宿主臂扩样 n=100（需 DeepSeek token，key 未在宿主环境——资源到位即跑）；②维护轮：公开仓同步后 nightly 复验（三根因修复的 CI 终验，红则按 job 级证据续诊）；③等新任务。依赖锚点约 r258。
+218. [路线] **round-255 开局：三选一**（round-254 收官登记）——①宿主臂 n=100 续跑（DeepSeek 充值/换有余额 key 后原命令重跑，83 个 blocked 样本补齐）；②维护轮：公开仓同步后 nightly 复验（r253 三根因修复的 CI 终验）；③等新任务。依赖锚点约 r258。
+219. [路线] **round-256 开局：三选一**（round-255 收官登记）——①维护轮：公开仓同步后 nightly 复验（r253 三根因修复 + r255 URL/解析修复的 CI 终验）；②解析器对 reasoning 模型覆盖提升候选评估（unparsed 23/100 两类：content 空壳/夹带说明文字）；③等新任务。依赖锚点约 r258。
+220. [路线] **round-257 开局：三选一**（round-256 收官登记）——①维护轮：公开仓同步后 nightly 终验（r253 三根因 + r255 URL/解析 + r256 管线修复，一次同步全覆盖）；②依赖刷新第二十跑锚点预备（约 r258，只读探测 11 直接依赖）；③等新任务。
+221. [路线] **round-258 开局：三选一**（round-257 收官登记）——①依赖刷新第二十跑（r257 提案已代裁：coverage 7.18.0 锁定向升级 + lock/venv 双面核验 + 三引擎矩阵重测 + full 双跑 + 发布闸/tag，传递升级照拒；矩阵漂移即回滚）；②公开仓同步后 nightly 终验（若操作员已同步）；③等新任务。
+222. [路线] **round-259 开局：三选一**（round-258 收官登记）——①维护轮：公开仓同步后 nightly 终验（r253–r256 + 本轮 coverage 升级，一次同步全覆盖）；②等新任务；③总监点名专项。下一依赖锚点约 r268。
+223. [路线] **round-260 开局：三选一**（round-259 收官登记）——①维护轮：公开仓同步后 nightly 终验（r253–r259 修复一次同步全覆盖；同步管线在操作员侧）；②等新任务；③总监点名专项。下一依赖锚点约 r268。
+224. [路线] **round-261 开局：三选一**（round-260 收官登记）——①**A-06~A-08 已按路线 A 落地**（归档仓 `../dev-agent-archive` tag `archive-2026-12-03`，1276 文件 4.69MB 全量 sha 复核 0 不一致；主仓跟踪 1583→327，reports 67M→819K；白名单 13 个）。剩余：`git ls-files` 差 27 达 300、clone 仍 4.51MiB（需路线 B `filter-repo` 重写历史或改验收口径，**待总监裁决**）；②全量存量红收口（tree_sitter_go 依赖 / tmpspace with API / engines / live_sample，**非本轮回归**——worktree a86d1d0 反向复跑同样红）；③维护轮：公开仓同步后 nightly 终验。台账 open 9 触 SRE 线。**每轮收官须把上一轮轮报移入归档仓**（否则主仓每轮 +2）。下一依赖锚点约 r268。
+225. [路线] **round-262 开局：三选一**（round-261 收官登记）——①**积压修复轮**：a) ~~mutation-sampler 覆盖率单行~~ 已完成（超时改三态 + 确定性用例，覆盖率 regressions 0）；b) 公开仓同步清单缺口评估（release-gate/doc-freshness/bump-version 脱敏可行性，publish-pipeline 明确排除）；c) bump-version 的 COUNT_TESTS_LINE_GUARD 扩到「全量测试：**N 项**」形态并纳入 PROGRESS；②评测/依赖后续（DeepSWE 19 条、依赖锚点约 r268）；③等新任务。**A-06~A-08 已按 D-181 结案**（口径：ls-files≤350 / 浅克隆.git≤3MB / 全量clone≤12MB / 归档可检索）；**每轮收官须把上一轮轮报移入归档仓**（主仓每轮 +2）。全量测试入口唯一 = .venv/Scripts/python.exe。
+226. [路线] **round-263 开局：三选一**（round-262 收官登记）——①维护轮：公开仓 nightly 终验 ✅（CI 全绿，r262 修复已同步）；②全量存量红收口（tree_sitter_go 依赖 / tmpspace with API / engines / live_sample——实测均已绿，非回归已消除）；③等新任务/总监点名专项。下一依赖锚点约 r268。台账 287 / open 5 / closed 258 / archived 24。
+227. [路线] **round-264 开局：三选一**（round-263 收官登记）——①维护轮：五检全绿 + 观察项扫描；②传输损坏检测/编辑器触发 correction 类坑深入（5 条 open）；③等新任务/总监点名专项。下一依赖锚点约 r268。

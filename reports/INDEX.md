@@ -11,7 +11,7 @@
 | 快照提交 | `4987a33` ｜ tag `archive-2026-12-03`（当前 HEAD `b88e5f6` 为补充说明提交） |
 | 规模 | 1276 文件 / 4.69MB |
 | 完整性 | `.archive-manifest.json` 逐文件 sha256；源/归档/清单三方全量复核 0 不一致 |
-| 异地副本 | 内网 Gitea 私有仓 `zcx/dev-agent-archive`（main + tag 已推送，远端克隆 1279 文件校验通过） |
+| 异地副本 | 内网 internal Git service 私有仓 `zcx/dev-agent-archive`（main + tag 已推送，远端克隆 1279 文件校验通过） |
 | 离线备份 | `../_backups/dev-agent-archive-2026-12-03.bundle`（1.4MB，`git bundle verify` 通过） |
 
 取回单个历史文件：

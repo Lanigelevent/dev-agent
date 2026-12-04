@@ -87,7 +87,6 @@ SCRIPTS = {
     "doc-drift.py": S / "self-iteration" / "scripts" / "doc-drift.py",
     "perspective-scan.py": S / "self-iteration" / "scripts" / "perspective-scan.py",
     "dead-code-scan.py": S / "self-iteration" / "scripts" / "dead-code-scan.py",
-    "transport-corruption-scan.py": S / "self-iteration" / "scripts" / "transport-corruption-scan.py",
     "session-probe.py": S / "self-iteration" / "scripts" / "session-probe.py",
     "convergence-check.py": S / "self-iteration" / "scripts" / "convergence-check.py",
     "pick-candidate.py": S / "self-iteration" / "scripts" / "pick-candidate.py",

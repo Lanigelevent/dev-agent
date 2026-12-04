@@ -1,12 +1,6 @@
 # dev-agent · 安装、配置与运维
 
 > 权威范围：环境搭建、仓库布局、命令与风险、配置（agent.json / LLM / 环境变量）、发布流程、Git 与 CI、产物归档。
-> 创建日期：2026-10-24
-> 当前状态：维护中
-> 所有者：Lanigelevent
-> 复核期限：2026-12-31
-> 主导模式：Agent
-> 上次复核：2026-12-04
 > 不是权威：机制见 `ARCHITECTURE.md`；测试与评测细节见 `TESTING.md`；纪律见 `CONTRIBUTING.md`。
 
 ## 1. 环境搭建
@@ -126,11 +120,10 @@ LLM 输出仍须过 findings-check / 证据锚定才可采纳；响应文件留�
 
 ## 6. Git 与 CI
 
-- 主干 `main`，远端 `origin = ssh://git@<内网 Gitea 主机>:222/zcx/dev-agent.git`（Gitea 私有）。
 - 公开仓：`github = https://github.com/Lanigelevent/dev-agent.git`（URL 不含凭据，token 只走 secrets 文件）。**禁止裸 push 真源**——同步一律走 `python scripts/sync-public.py`（先 `--dry-run`，再 `--apply --message`；脱敏+反向验证经 Git Data API 推送）。核对入口：`python scripts/sync-public.py --check-remote`。
-- **统一发布管道（R-009 唯一入口）**：`python scripts/publish-pipeline.py --expect-head <sha> [--message "..."]`。串起预检（干净 + HEAD 绑定 + 分支/领先落后）→ 5 道本地门禁 → push origin → Gitea CI 终态 success → 脱敏同步 → GitHub check-runs 全 success → 单 JSON 报告；任一失败即停。只读巡检 `--status`；演练 `--dry-run`；publish 模式受 `agent.json args.auto_push_on_green_ci` 开关控制，须显式 `--expect-head`。
+- **统一发布管道（R-009 唯一入口）**：`python scripts/publish-pipeline.py --expect-head <sha> [--message "..."]`。串起预检（干净 + HEAD 绑定 + 分支/领先落后）→ 5 道本地门禁 → push origin → internal Git service CI 终态 success → 脱敏同步 → GitHub check-runs 全 success → 单 JSON 报告；任一失败即停。只读巡检 `--status`；演练 `--dry-run`；publish 模式受 `agent.json args.auto_push_on_green_ci` 开关控制，须显式 `--expect-head`。
 - CI（`.github/workflows/self-check.yml`，ubuntu+windows × py3.11/3.12/3.13）：unittest（CI/PR=smoke 清单，nightly=全量）→ session-probe → dead-code-scan → doc-freshness → trigger-audit → forward-bench → fingerprint → 覆盖率对账（仅 windows-latest × 3.12 单格）→ secret-scan → license-check。
-- 仓库内不入库：`.venv/`、`datasets/`、`runs/`、`logs/`、`corpus/`、`reports/_work/`、`retro/archive-repo/`、`.workbuddy/`。
+- 仓库内不入库：`.venv/`、`datasets/`、`runs/`、`logs/`、`corpus/`、`reports/_work/`、`retro/archive-repo/`、`.agent-memory/`。
 
 ## 7. 产物归档（A-06，2026-12-03）
 

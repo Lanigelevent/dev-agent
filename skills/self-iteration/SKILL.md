@@ -77,27 +77,17 @@ python skills/self-iteration/scripts/dead-code-scan.py --root /path/dev-agent
 三类发现：unused_import、dead_param（形参从未在函数体出现）、
 dead_switch（argparse 定义了但从未读取的参数）。基于 ast，零误报优先。
 
-### transport-corruption-scan.py
-
-```bash
-python skills/self-iteration/scripts/transport-corruption-scan.py --root /path/dev-agent
-```
-
-五类发现：replacement_char（\\ufffd 替换字符）、control_char（控制字符）、
-zero_width（零宽字符）、mojibake_char（Latin-1 增补区 2+ 连续）、
-syntax_error（compile 失败，仅 .py）。扫描 git 跟踪的 .py 与 .md 文件。
-
 ### session-probe.py（开局探针）
 
 ```bash
 python skills/self-iteration/scripts/session-probe.py --root /path/dev-agent
 ```
 
-并行跑 doc-drift / perspective-scan --self-check / dead-code-scan /
-transport-corruption-scan，按 triage 分诊：
+并行跑 doc-drift / perspective-scan --self-check / dead-code-scan，
+按 triage 分诊：
 
 - auto_fixable：死代码、孤儿引用——可机械清理。
-- needs_work：文档漂移需人工核对基线；传输损坏需重写受损文件。
+- needs_work：文档漂移需人工核对基线。
 - needs_human：检查器自身故障或反向验证自检失败——先修检查器。
 
 退出码：0 全绿；1 有信号；2 检查器故障。
@@ -148,8 +138,7 @@ python skills/self-iteration/scripts/e2e-check.py
 1. doc-drift：复制项目注入假 flag/错行数 → 对应问必须失败。
 2. perspective-scan：--self-check 四类篡改必须全抓到。
 3. dead-code-scan：临时注入未用 import 的文件 → 必须报 unused_import。
-4. transport-corruption-scan：注入 \\ufffd / 控制字符 / 语法错误文件 → 必须检出。
-5. session-probe：任一探针退出 2 → 聚合结果必须 needs_human。
+4. session-probe：任一探针退出 2 → 聚合结果必须 needs_human。
 5. e2e-check：本身即全链反向验证；两条边界任一失守即失败。
 
 ## 退出码汇总
@@ -159,7 +148,6 @@ python skills/self-iteration/scripts/e2e-check.py
 | doc-drift.py | 全绿 | 有待处理项 | 根目录非法 |
 | perspective-scan.py | 无问题/自检通过 | 有问题或漏检 | 参数错误 |
 | dead-code-scan.py | 无死代码 | 有发现 | 根目录非法 |
-| transport-corruption-scan.py | 无损坏信号 | 有损坏信号 | 根目录非法 |
 | session-probe.py | 全绿 | 有信号 | 检查器故障 |
 | convergence-check.py | 可停 | 不可停 | 参数错误 |
 | pick-candidate.py | 正常 | 无可选 | 参数错误 |
