@@ -1,12 +1,6 @@
 # dev-agent · 架构与定位
 
 > 权威范围：定位与边界、能力总览、术语、分层组件、数据流、集成点、架构性局限。
-> 创建日期：2026-10-24
-> 当前状态：维护中
-> 所有者：Lanigelevent
-> 复核期限：2026-12-31
-> 主导模式：Agent
-> 上次复核：2026-12-04
 > 不是权威：固定契约见 `records/` 中的 BASELINE 沿革与仓库根 `BASELINE.md`；命令与风险见 `OPERATIONS.md`；决策论证见 `DECISIONS.md` 与 `records/DECISIONS.md`。
 
 ## 1. 定位与边界
