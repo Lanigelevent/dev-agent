@@ -27,7 +27,7 @@ uv sync
 uv sync --extra isolated
 ```
 
-- 全量测试：**910 项**（904 passed + 2 skipped），预算 60 秒/断言；最近全量 300.23/289.13 秒 full 双跑（`logs/suite-r246-run1/2.log`）。历史时长与逐轮沿革见 `docs/BASELINE-HISTORY.md` 与 `logs/`。
+- 全量测试：**917 项**（904 passed + 2 skipped），预算 60 秒/断言；最近全量 300.23/289.13 秒 full 双跑（`logs/suite-r246-run1/2.log`）。历史时长与逐轮沿革见 `docs/BASELINE-HISTORY.md` 与 `logs/`。
   **解释器必须选对**：`tests/test_agent.py` 会 import 引擎层
   `agent/repo_map.py`（tree-sitter 系），用全局 python 跑会出现 14 例
   `ModuleNotFoundError: tree_sitter_python`——那是环境错，不是代码回归。
