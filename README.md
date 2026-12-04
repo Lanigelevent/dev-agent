@@ -25,7 +25,7 @@
 | 维度 | 现值 | 权威出处 |
 |---|---|---|
 | 版本号（唯一源） | **版本见 [.zcode-plugin/plugin.json](.zcode-plugin/plugin.json)** `version` | [.zcode-plugin/plugin.json](.zcode-plugin/plugin.json)；`pyproject.toml` / MCP `serverInfo.version` / DEVELOPMENT 口径行由 `bump-version.py` 同步，**本页不写版本字面量** |
-| 契约测试 | **951 项**（discover 真值；最近实跑见 logs） | `python -m unittest discover -s tests`；最近实跑 `logs/suite-r265.log` |
+| 契约测试 | **917 项**（本仓 discover 真值；公开镜像为子集口径，缺内部管道脚本及其测试） | `python -m unittest discover -s tests` |
 | 治理壳 | **13 个技能 × 94 个脚本** | `skills/`，计数由 `doc-freshness.py` 对账 |
 | MCP 服务器 | **16 个工具**（含异步 `submit/status/cancel/purge`） | `mcp/review_mcp.py`，stdio JSON-RPC 2.0（协议 2025-06-18） |
 | 引擎矩阵 | Ruff **973/482/250**、ast-grep **29/2/2**、LibCST **2/2/2** | `engines/*-matrix.json`，落盘产物逐项比对 |
