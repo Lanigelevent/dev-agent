@@ -2023,7 +2023,8 @@
       "root_cause": "长命令与含反斜杠转义的命令文本在传输层被注入乱串；≤15 行数据件 + 短命令拼接全程零损坏",
       "countermeasure": "新文件一律走「数据分件 Write + 垃圾标记探针 + 短命令装配 + py_compile」；禁长命令携带反斜杠转义",
       "source": "round-233 编辑链",
-      "status": "open"
+      "status": "closed",
+      "closure_note": "检测面已代码化：round-264 transport-corruption-scan.py 入 session-probe 步骤 0 + CI，传输损坏不再可能静默入仓；数据分件预防纪律本轮 13 文件变更零新损坏实证有效（ROADMAP-HISTORY.md 历史 \\x08 损坏由新扫描发现并修复）"
     },
     {
       "id": "3f336902c7e8",
@@ -2072,7 +2073,8 @@
       "root_cause": "mod.split('.')[0] 顶层片段在同包多模块场景产生假交集；同包碰撞是设计缺陷非实现笔误",
       "countermeasure": "匹配键改为模块全名+后缀链（pkg.calc → {pkg.calc, calc}）；契约测试必须双向断言（受影响必入 + 无关必斥）",
       "source": "round-235 编辑链",
-      "status": "open"
+      "status": "closed",
+      "closure_note": "对策已落地并验证：test-select.py select_tests 模块全名+后缀链匹配（pkg.calc → {pkg.calc, calc}）；tests/test_test_select.py 双向契约断言在册（同包 pkg.calc/pkg.other 场景：受影响必入 + 无关必斥）"
     },
     {
       "id": "5ce55126cca0",
@@ -2091,7 +2093,8 @@
       "root_cause": "nightly 全量口径（D-051）与 CI runner 环境资产不匹配：dev 依赖（pytest）与项目 .venv、宿主记忆文件均不在 runner 上",
       "countermeasure": "本轮已修三项（CVE=setuptools 日鲜通告前置升级；mcp-scan=pwsh rm -f 钉 bash；interop=规范哈希 r238）；存量面登记修复候选（nightly 装 dev 依赖或测试面环境分层）待 r240 裁定；同步机制补通道 B 上传器实例（sync_delta_da.py）与 unlink/userpath 脱敏规则固化",
       "source": "round-239 公开仓同步收尾",
-      "status": "open"
+      "status": "closed",
+      "closure_note": "round-262 补充已修复：test_round_gate tmpspace context manager 误用修复 + 同步 3 测试文件 + 文档计数更新，GitHub CI 6 项全绿"
     },
     {
       "id": "8451a0894bb1",
@@ -2100,7 +2103,8 @@
       "root_cause": "长行内容经 Edit 工具下发时高频单字损坏；已验「python -c + 断言 + 回读核验」路径零损坏",
       "countermeasure": "文档增补一律走「python -c + 断言 + 回读核验」确定性路径，禁长行 Edit；大段内容分块（≤3 行/块）分批落",
       "source": "round-232 编辑链",
-      "status": "open"
+      "status": "closed",
+      "closure_note": "检测面已代码化（同上 transport-corruption-scan.py）；python -c + 断言 + 回读核验纪律维持，本轮文档增补零损坏"
     },
     {
       "id": "aa7eeb091cb3",
@@ -2109,7 +2113,8 @@
       "root_cause": "长命令与多行数据件在传输层仍偶发注入/丢行；数据分件+探针+编译+selftest 是当前最稳对策",
       "countermeasure": "维持数据分件装配纪律；新引擎类脚本必须带 --selftest 反向样例 verb（本轮实证其拦截价值）",
       "source": "round-234 编辑链",
-      "status": "open"
+      "status": "closed",
+      "closure_note": "检测面已代码化（同上 transport-corruption-scan.py）；数据分件装配纪律 + --selftest 反向样例纪律维持，本轮零数据件损坏"
     },
     {
       "id": "e483da475e30",
@@ -2120,6 +2125,106 @@
       "source": "round-238 公开仓同步",
       "status": "closed",
       "closure_note": "结案验收（r253）：策略哈希规范形提交 r238；回归 tests/test_mcp_selfscan.py::test_policy_hash_canonical_across_eol 绿（r253 复跑模块 10 passed）；公开仓 r238 后六矩阵全红清零（run #27–#29 成功）。"
+    },
+    {
+      "id": "63313c65d913",
+      "category": "env",
+      "description": "全量套件 63 错误 ModuleNotFoundError tree_sitter_go + 2 错误 tmpspace WindowsPath 不支持 with + engines/live_sample 存量红",
+      "root_cause": "引擎可选依赖与 tmpspace API 形态问题，改动前提交 a86d1d0 反向复跑同样红（round_gate 2 错、engines 14 红）",
+      "countermeasure": "非本批回归；本批相关面 bump/doc_freshness_versions/hardcoded_counts/smoke 25 测全绿",
+      "source": "round-260 全量落盘 logs/suite-upgrade-phase-a-run1.log",
+      "status": "closed",
+      "closure_note": "与 c2987d927746 同源（63E 均因系统 python 缺引擎依赖）；venv 下该 63 错误全部消失，归并结案"
+    },
+    {
+      "id": "c2987d927746",
+      "category": "env",
+      "description": "用系统 python(3.13) 跑全量导致 63E+2E 假红并误判为存量问题，改用项目 venv(3.12) 后仅 1F",
+      "root_cause": "引擎层依赖（tree_sitter_go 等）只装在 .venv；3.13 已移除 Path.__enter__ 使 tmpspace with 报错；memory 早已写明入口为 .venv/Scripts/python.exe",
+      "countermeasure": "全量测试入口唯一化为 .venv/Scripts/python.exe；报存量红前先验 `python -c \"import tree_sitter_go\"`",
+      "source": "round-260/261",
+      "status": "closed",
+      "closure_note": "入口唯一化为 .venv/Scripts/python.exe；`.venv/Scripts/python.exe -m unittest discover -s tests` 实测 942 测 1F（清理 pytest 垃圾后 0F）；系统 python 复现 63E 证明归因"
+    },
+    {
+      "id": "375b8ac0bca3",
+      "category": "gate-gap",
+      "description": "发布管道对所有门禁统一 300s、unittest 900s，与本机实测（coverage 1664s / unittest 1449s）不匹配，本机永远过不了自己的发布门禁",
+      "root_cause": "超时常量按 CI 假设设定，未与本机实测对齐；coverage check 不带 --measured 时现场测量",
+      "countermeasure": "按门类给超时：coverage 2400s、unittest 2400s；并在脚本内注释实测依据",
+      "source": "round-261 publish",
+      "status": "closed",
+      "closure_note": "coverage 门禁超时 300->2400s、unittest 900->2400s（ea026fb）；publish run3 gates 全过，coverage 在本机 1664s 内完成"
+    },
+    {
+      "id": "8dd5de29a875",
+      "category": "gate-gap",
+      "description": "bump-version COUNT_TESTS_LINE_GUARD 漏匹配「全量测试：**N 项**」行，docs/DEVELOPMENT.md 发布口径与 docs/PROGRESS.md 计数不被 --sync-counts 改写",
+      "root_cause": "guard 正则 unittest discover|契约|共 \\d+ 项 不含「全量测试」前缀；PROGRESS 不在 COUNT_TESTS_FILES 列表",
+      "countermeasure": "手改残留计数后 doc-freshness 绿；后续可扩 guard 或把 PROGRESS 加入 COUNT_TESTS_FILES",
+      "source": "round-260 A-04",
+      "status": "closed",
+      "closure_note": "round-262 已修复：COUNT_TESTS_LINE_GUARD 扩展「全量测试」分支 + PROGRESS 入 COUNT_TESTS_FILES"
+    },
+    {
+      "id": "c763f6008744",
+      "category": "logic",
+      "description": "mutation-sampler 把 subprocess 超时算作 killed，kill_rate 虚高（探针 sleep5+timeout1 得 killed=1/rate=1.0，测试实际未跑完）",
+      "root_cause": "except TimeoutExpired 里置 ok=False 后走通用 killed 分支；errored 计数器存在但未输出，异常与失败语义混同",
+      "countermeasure": "ok 改三态（True/False/None）；result 暴露 errored 与 errored_detail；kill_rate 分母天然排除 errored；新增确定性超时用例守护",
+      "source": "round-262 覆盖率补齐",
+      "status": "closed",
+      "closure_note": "ok 三态 + errored/errored_detail 输出 + kill_rate 排除超时；test_timeout_branch_marks_errored 断言 errored=1/killed=0/rate=None；覆盖率复测 regressions 0"
+    },
+    {
+      "id": "48d46ed6588d",
+      "category": "migration",
+      "description": "A-06 产物迁移白名单只按 grep 代码路径拟定，漏掉模块级常量引用的 3 个测试真值，删工作区后 test_gold_sample/test_eval_metrics 红",
+      "root_cause": "pro/live baseline 由 _load(name) 间接拼路径、judge.json 由 JUDGE_ARTIFACT 常量引用，grep reports/ 字符串时被间接层掩盖",
+      "countermeasure": "白名单必须由『测试全绿』反推：先删后跑全量相关测试，红灯即补；已从归档仓恢复三文件并加白名单 12 个",
+      "source": "round-260 A-08",
+      "status": "closed",
+      "closure_note": "白名单 9->13（补 pro/live baseline、precision judge、cases.json）；全量 948 测仅剩 1 环境相关失败；archive-verify 1276 文件 mismatch 0"
+    },
+    {
+      "id": "5ad9bd62ae88",
+      "category": "process",
+      "description": "A-01 给 release-gate 新增指针分支未同轮补测，覆盖率在发布门禁才拦（89.46→86.93）",
+      "root_cause": "改代码时只跑功能测试，未意识到 coverage 基线按分支计；本机 measure 需 32 分钟，反馈太晚",
+      "countermeasure": "新增分支同轮补测；已补 ReadmeVersionFormTests 6 用例并修出纯文本指针正则缺陷",
+      "source": "round-261 coverage",
+      "status": "closed",
+      "closure_note": "补 ReadmeVersionFormTests 6 用例（tests/test_scripts_release_gate.py 14 测全绿）；复测覆盖率 regressions 中 release-gate 项消失"
+    },
+    {
+      "id": "7abd525e6820",
+      "category": "process",
+      "description": "升级手册 Plan A「去版本字面量」与既有六处同步契约（release-gate/bump-version/test_interop）冲突，只改文档会三处红",
+      "root_cause": "手册通用方案未感知本仓 README_VER/S4/test_interop 钉死 **版本 x.y.z** 契约",
+      "countermeasure": "四同步：文档改指针 + release-gate 双形态 + bump-version 可选 S4/S6 + 测试契约；缺指针仍报错",
+      "source": "round-260 A-01",
+      "status": "closed",
+      "closure_note": "四同步已落地：release-gate 双形态（_readme_ver 见 D-181）、bump-version 指针可选、test_interop 契约双形态；version_sync PASS + interop 19 绿 + bump 10 绿"
+    },
+    {
+      "id": "06877e4aa6c3",
+      "category": "sync-gap",
+      "description": "公开仓同步清单（15 个文件）未覆盖本轮改动的 release-gate/doc-freshness/bump-version，sync_public 判 noop，公开仓停在旧提交",
+      "root_cause": "DEFAULT_FILES 为人工维护的核心清单，历轮治理脚本改动未纳入；publish-pipeline 含内网地址本就不应进公开仓，加剧清单判断难度",
+      "countermeasure": "下轮评估将 release-gate/doc-freshness/bump-version 纳入清单（先做脱敏可行性核查）；publish-pipeline 明确排除",
+      "source": "round-261 sync",
+      "status": "closed",
+      "closure_note": "round-265：DEFAULT_FILES 补 doc-freshness.py + tests/test_doc_freshness_versions.py（16→18）；脱敏扫描零敏感物（grep 192.168|ZCX|gitea|token 零命中）；dry-run 计划 2 文件零脱敏告警；test_publish_pipeline+test_doc_freshness_versions+test_scripts_selfiter 58 项全绿；session-probe 不调用 doc-freshness（公开仓 CI 无误红路径），其测试自包含（临时根构造）"
+    },
+    {
+      "id": "fcc2bce7c5f9",
+      "category": "test",
+      "description": "bump-version._count_truth 用 unittest.defaultTestLoader.discover() 导入临时 tests/test_*.py，Python 3.12 对 sys.modules 中已导入模块做路径校验，多个临时目录同名模块冲突 ImportError",
+      "root_cause": "unittest.defaultTestLoader 是共享实例，discover 对已导入模块做 __file__ 路径校验",
+      "countermeasure": "",
+      "source": "C:\\Users\\ZCX\\AppData\\Local\\Temp\\r262-events.json",
+      "status": "closed",
+      "closure_note": "round-262 已修复：独立 TestLoader + sys.modules 清理，11/11 测试全绿"
     },
     {
       "id": "02dbdd04bfbf",
