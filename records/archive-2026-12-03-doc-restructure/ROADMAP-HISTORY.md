@@ -1131,7 +1131,7 @@
 
 - **gate-r96**（池末 2 仓）：xarray-3364 = **f2p_passed**（F2P 2/2，
   concat 缺变量跳过收集，0.16.2 对照）；pylint-5859 = **f2p_passed**
-  （F2P 1/1，fixme 正则 →前瞻，2.13.0 对照）。**口径=gold-assisted**
+  （F2P 1/1，fixme 正则 →前瞻，2.13.0 对照）。**口径=gold-assisted**
   （宿主自研迭代后按 r73 先例对照发布版），零反馈累计 3/7 不变 +
   gold-assisted 新列 2 例。
 - **derive 产品修正**：官方 F2P 不覆写（r94 实踩），契约 +1（603→604）。

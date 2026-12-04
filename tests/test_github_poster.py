@@ -117,6 +117,7 @@ class GithubPosterTests(unittest.TestCase):
         for base in ("https://10.1.2.3", "https://192.168.1.9",
                      "https://172.16.0.5", "https://169.254.3.4",
                      "https://127.0.0.1", "https://[::1]",
+                     "https://gitea.internal", "https://gitea.local"):
             self.assertFalse(mod._allowed_base(base), base)
         # 反向对照（正常样例零误报）：公网域名与 http 回环不受影响
         self.assertTrue(mod._allowed_base("https://api.github.com"))

@@ -27,7 +27,7 @@ uv sync
 uv sync --extra isolated
 ```
 
-- 全量测试：**925 项**（904 passed + 2 skipped），预算 60 秒/断言；最近全量 300.23/289.13 秒 full 双跑（`logs/suite-r246-run1/2.log`）。历史时长与逐轮沿革见 `docs/BASELINE-HISTORY.md` 与 `logs/`。
+- 全量测试：**930 项**（904 passed + 2 skipped），预算 60 秒/断言；最近全量 300.23/289.13 秒 full 双跑（`logs/suite-r246-run1/2.log`）。历史时长与逐轮沿革见 `docs/BASELINE-HISTORY.md` 与 `logs/`。
   **解释器必须选对**：`tests/test_agent.py` 会 import 引擎层
   `agent/repo_map.py`（tree-sitter 系），用全局 python 跑会出现 14 例
   `ModuleNotFoundError: tree_sitter_python`——那是环境错，不是代码回归。
@@ -233,7 +233,7 @@ datasets/ runs/ logs/ corpus/  评测与运行产物（.gitignore，不入库）
   行为探针开关两侧、临时快照生命周期、结案口径抽取与实跑、落盘历史轮转、stdin UTF-8
   契约（GBK 复现旋钮 + 复现判真 + 四处变异复验）、上下文工程与记忆（稳定前缀 /
   输出外置 / 历史压缩 / Tracer / few-shot 注入 / 记忆压缩）、DeepSWE 驱动器
-  退出码、事件账本哈希链与重放对账（篡改/首差异/令牌化）等，共 925 项。
+  退出码、事件账本哈希链与重放对账（篡改/首差异/令牌化）等，共 930 项。
 - 运行：`.venv/Scripts/python -m unittest discover -s tests`（必须在项目根跑，discover 以
   tests/ 为 top-level；解释器选择见 §1）。
 - **评测双指标契约**：judge 汇总必须同时输出 recall 与 precision，只报一个视为
