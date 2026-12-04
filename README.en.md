@@ -25,7 +25,7 @@ Technically it is a Python governance shell + engine adapters + a headless MCP s
 | Dimension | Value | Authoritative source |
 |---|---|---|
 | Version (single source) | **see [.zcode-plugin/plugin.json](.zcode-plugin/plugin.json)** `version` | [.zcode-plugin/plugin.json](.zcode-plugin/plugin.json); `pyproject.toml` / MCP `serverInfo.version` / DEVELOPMENT line kept in sync by `bump-version.py` — **no literal version on this page** |
-| Contract tests | **951** (discover truth; recent runs in logs) | `python -m unittest discover -s tests`; recent run `logs/suite-r265.log` |
+| Contract tests | **917** (this repo's discover truth; public mirror is a subset, missing internal pipeline scripts and their tests) | `python -m unittest discover -s tests` |
 | Governance shell | **13 skills × 94 scripts** | `skills/`, reconciled by `doc-freshness.py` |
 | MCP server | **16 tools** (incl. async `submit/status/cancel/purge`) | `mcp/review_mcp.py`, stdio JSON-RPC 2.0 (protocol 2025-06-18) |
 | Engine matrix | Ruff **973/482/250**, ast-grep **29/2/2**, LibCST **2/2/2** | `engines/*-matrix.json`, verified artifact-by-artifact |
