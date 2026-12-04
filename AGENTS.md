@@ -272,6 +272,7 @@ runner.py 把本主流程代码化：预算四参数（分钟/轮数/查证轮�
 | self-iteration | doc-freshness.py | 文档新鲜度对账（计数/版本/台账 vs 仓库真值；F10=BASELINE 行数基线 vs SKILL.md 实际行数，r158） | CI 门禁 |
 | self-iteration | perspective-scan.py | 六视角反向验证 | 步骤 8 |
 | self-iteration | dead-code-scan.py | 死代码扫描 | 步骤 0 |
+| self-iteration | transport-corruption-scan.py | 传输损坏扫描（乱串/控制字符/零宽/mojibake/语法错误；.py + .md） | 步骤 0 |
 | self-iteration | session-probe.py | 开局探针与分诊 | 步骤 0 |
 | self-iteration | convergence-check.py | 收敛判定 | 自迭代 |
 | self-iteration | pick-candidate.py | 改进候选排序 | 自迭代 |
