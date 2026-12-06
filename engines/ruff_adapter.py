@@ -80,9 +80,8 @@ def cmd_scan(argv: argparse.Namespace) -> int:
     if not target.is_file():
         _emit({"ok": False, "error": "文件不存在: %s" % target})
         return 2
-    args = ["check", "--output-format", "json"]
-    if argv.select:
-        args += ["--select", argv.select]
+    args = ["check", "--output-format", "json",
+            "--select", argv.select or DEFAULT_SELECT]
     args.append(str(target))
     rc, out, err = _run_ruff(args)
     if rc not in (0, 1):  # ruff: 0=无诊断 1=有诊断

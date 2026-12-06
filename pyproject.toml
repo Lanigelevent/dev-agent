@@ -38,3 +38,12 @@ override-dependencies = ["pytest>=9; python_full_version >= '3.11'"]
 [tool.ruff]
 line-length = 100
 target-version = "py311"
+
+[tool.ruff.lint]
+# M1 起步口径：先闸「未定义名 / 重定义 / 语法」类（F821/F811/F823/E9）。
+# F401/F841 与风格类作为后续棘轮（D-182 M2），避免一次性上千条基线淹没信号。
+select = ["E9", "F811", "F821", "F823"]
+
+[tool.ruff.lint.per-file-ignores]
+# 提示指纹载体：字节变动会触发 precision-gate 基线重录；函数内重复 import 有意保留。
+"skills/eval-harness/scripts/swrenbench-import.py" = ["F811"]

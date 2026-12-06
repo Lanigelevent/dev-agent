@@ -113,6 +113,7 @@ def main():
     out_dir.mkdir(parents=True, exist_ok=True)
     state = TaskState(out_dir).load()
     state.begin_session()
+    worktree = out_dir / "wt"
     if argv.resume:
         state.data["shadow_checkpoints"] = argv.shadow_checkpoints
         state.save()
@@ -253,7 +254,6 @@ def main():
         state.save()
 
     llm_dir = out_dir / "llm-tasks"
-    worktree = out_dir / "wt"
     history = state.data["history"]
     blocks_log = state.data.setdefault("blocks", [])
     # AB-11（r202→r203 修正）：影子检查点——本地 worktree 档 fix 每轮开始

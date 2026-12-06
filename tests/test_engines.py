@@ -186,7 +186,6 @@ class TestLibcstAdapter(unittest.TestCase):
              "    return 0\n")
 
     def _fixture(self):
-        import tempfile
         tmp = tmpspace.create(prefix="libcst-adapt-")
         self.addCleanup(tmpspace.release, tmp)
         target = tmp / "mod.py"

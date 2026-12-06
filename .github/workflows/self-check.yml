@@ -11,6 +11,10 @@ on:
     # nightly 全量对账（D-049 A：CI/PR 跑 smoke，发布闸与 nightly 跑 full）
     - cron: "0 19 * * *"
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   tests:
     runs-on: ${{ matrix.os }}
@@ -37,11 +41,12 @@ jobs:
         # （uv export --format requirements.txt --no-emit-project --extra dev），
         # 含全部 20+ 依赖与 sha256；此前裸 pip 清单缺 tree-sitter-typescript/go
         # 两项（与 pyproject 声明漂移），锁文件一并修复。
-        # pytest 注意：锁钉 8.4.2（isolated extra 全图解析回压），venv 实跑
-        # 9.2.0——套件两版本均全绿（r110 迁移验证），差异如实记录。
+        # pytest 注意：requirements-lock 哈希锁钉 9.2.0；本地 .venv 同版。
         run: |
           python -m pip install --upgrade pip
           python -m pip install --require-hashes -r requirements-lock.txt
+      - name: 静态检查（未定义名/重定义/语法类，M1 门禁起步口径）
+        run: python -m ruff check .
       - name: 契约断言（smoke 清单，D-049 A：CI/PR 口径）
         if: github.event_name != 'schedule'
         run: |

@@ -430,7 +430,6 @@ def _run_astgrep(script: str, source: str, lang: str,
     round-151：source 与 rules 经临时 payload 文件传递——此前走 argv，
     大文件 + 29 规则 JSON 超 Windows 32767 字符命令行上限（WinError
     206），7 个大文件扫描必炸；payload 文件传输无长度限制。"""
-    import tempfile
     payload = json.dumps({"source": source, "lang": lang,
                           "rules": rules}, ensure_ascii=False)
     fd = tempfile.NamedTemporaryFile(mode="w", suffix=".json",
