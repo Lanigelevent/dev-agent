@@ -7,12 +7,14 @@ permissions:
 on:
   push:
   pull_request:
+  workflow_dispatch:
   schedule:
     # nightly 全量对账（D-049 A：CI/PR 跑 smoke，发布闸与 nightly 跑 full）
     - cron: "0 19 * * *"
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  # 事件名入组：nightly 不被同时段的 push 取消（2026-12-07 实测发现）
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -58,17 +60,17 @@ jobs:
       - name: flaky 台账（过期/缺字段即红，M1-4）
         run: python scripts/flaky-registry.py check --root .
       - name: 契约断言（smoke 清单，D-049 A：CI/PR 口径）
-        if: github.event_name != 'schedule'
+        if: github.event_name == 'push' || github.event_name == 'pull_request'
         run: |
           python -c "import sys, json, unittest; sys.path.insert(0, 'tests'); names=json.load(open('tests/smoke-manifest.json', encoding='utf-8'))['tests']; suite=unittest.defaultTestLoader.loadTestsFromNames(names); r=unittest.TextTestRunner(verbosity=0).run(suite); raise SystemExit(0 if r.wasSuccessful() else 1)"
       - name: 契约断言（全量，nightly 口径；D-051 批 A：xdist 2 worker，r109 本地双验证 301s/269s 全绿）
-        if: github.event_name == 'schedule' && matrix.os == 'ubuntu-latest'
+        if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && matrix.os == 'ubuntu-latest'
         run: timeout 600 python -m pytest tests -n 2 -q
       - name: Full suite (nightly, windows-latest)
         # Windows 无 GNU timeout；D-052 精修（round-139）：python subprocess
         # 600s 包装补齐 windows 侧挂死护栏，超时 exit 124 判红（此前只有
         # job-level timeout-minutes(45) 兜底，600s 判红语义缺失）。
-        if: github.event_name == 'schedule' && matrix.os == 'windows-latest'
+        if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && matrix.os == 'windows-latest'
         run: |
           python -c 'import subprocess, sys
           try:
