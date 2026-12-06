@@ -100,8 +100,7 @@ def main():
     argv = parser.parse_args()
     repo = Path(argv.repo)
     if not repo.is_dir():
-        print(json.dumps({"ok": False, "error": "仓库根不存在: %s" % argv.repo},
-                         ensure_ascii=False))
+        _emit({"ok": False, "error": "仓库根不存在: %s" % argv.repo})
         return 2
     found, injected = discover(repo, argv.max_chars)
     result = {
