@@ -120,7 +120,7 @@ class TestApproval(unittest.TestCase):
                                           "--approval", approval, "--apply")
         self.assertEqual(rc, 0)
         log = json.loads((tmp / "out" / "apply-log.json").read_text(encoding="utf-8"))
-        self.assertEqual(Path(log["approval"]), approval.resolve())
+        self.assertTrue(Path(log["approval"]).samefile(approval))
 
     def test_approval_scripts_self_scan_zero(self):
         """审核人脚本自身纳入自扫（红线 6 的自指检查）；批扫口径（D-049 C）。"""

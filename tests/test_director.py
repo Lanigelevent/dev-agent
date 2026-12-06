@@ -246,7 +246,8 @@ class TestTaintConfig(unittest.TestCase):
             (root / "taint-config.json").write_text(
                 "{broken json", encoding="utf-8", newline="\n")
             engine = self._engine(script_copy)
-            self.assertEqual(engine._TAINT_CONFIG_PATH, root / "taint-config.json")
+            self.assertTrue(Path(engine._TAINT_CONFIG_PATH).samefile(
+                root / "taint-config.json"))
             self.assertEqual(len(engine.TAINT_SINK_FUNCS), 4)
         self.assertEqual(TAINT_CONFIG.read_bytes(), original)
 

@@ -74,7 +74,9 @@ class TestRepoRulesInject(unittest.TestCase):
             self.assertIn(".cursor/rules/a.mdc", names)
 
     def test_bad_repo_rc2(self):
-        rc, out = _run_script(["--repo", "Z:/nonexistent-repo-zz"])
+        with tempfile.TemporaryDirectory() as td:
+            missing = str(Path(td) / "nonexistent-repo-zz")
+            rc, out = _run_script(["--repo", missing])
         self.assertEqual(rc, 2)
         data = json.loads(out)
         self.assertFalse(data["ok"])

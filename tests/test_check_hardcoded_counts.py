@@ -68,6 +68,12 @@ class TestHardcodedCounts(unittest.TestCase):
         self.assertEqual(rc, 0, data)
         self.assertEqual(data["drift_count"], 0)
 
+    def test_decimal_version_not_count(self):
+        """版本号/小数不是计数（H4 假阳性）：Python 3.12 项目不得报漂移。"""
+        rc, data = run_case("| 引擎层与全量测试 | Python 3.12 项目 `.venv` |\n")
+        self.assertEqual(rc, 0, data)
+        self.assertEqual(data["drift_count"], 0)
+
     def test_missing_counts_is_input_error(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

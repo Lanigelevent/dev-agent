@@ -27,10 +27,10 @@ DOC_FILES = ("README.md", "AGENTS.md", "docs/DEVELOPMENT.md",
 HIST_MARK = re.compile(r"→|当时|原为|曾|上一轮|历史|沿革")
 # (id, pattern, counts_key)
 PATTERNS = (
-    ("H1", re.compile(r"(\d+)\s*个技能"), "skills"),
-    ("H2", re.compile(r"(\d+)\s*个脚本"), "scripts"),
-    ("H3", re.compile(r"(\d+)\s*(?:个工具|工具\b)"), "mcp_tools"),
-    ("H4", re.compile(r"(\d+)\s*项"), "tests"),
+    ("H1", re.compile(r"(?<![\d.])(\d+)\s*个技能"), "skills"),
+    ("H2", re.compile(r"(?<![\d.])(\d+)\s*个脚本"), "scripts"),
+    ("H3", re.compile(r"(?<![\d.])(\d+)\s*(?:个工具|工具\b)"), "mcp_tools"),
+    ("H4", re.compile(r"(?<![\d.])(\d+)\s*项"), "tests"),
     ("H5", re.compile(r"台账\W*(\d+)\W*条"), "pitfalls_total"),
 )
 

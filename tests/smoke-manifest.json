@@ -1,7 +1,7 @@
 {
  "schema": "smoke-manifest/1",
- "criteria": "D-049 A：post-C 实测最快 200 项（<0.5s 档），round-92 冻结；每 20 轮 full 对账（round-112 审计）",
- "count": 212,
+ "criteria": "D-049 A：post-C 实测最快 200 项 + M0 增补 6 项真仓自检/环境敏感用例（2026-12-06 D-182）；每 20 轮 full 对账（round-112 审计）",
+ "count": 218,
  "tests": [
   "test_agent.TestAciStageTwo.test_graph_rank_pulls_import_neighbors",
   "test_agent.TestAciStageTwo.test_list_tree_bounded_and_jailed",
@@ -214,6 +214,12 @@
   "test_doc_freshness_versions.TestDocFreshnessVersions.test_badge_drift_detected",
   "test_doc_freshness_versions.TestDocFreshnessVersions.test_table_drift_detected",
   "test_doc_freshness_versions.TestDocFreshnessVersions.test_historical_line_skipped",
-  "test_doc_freshness_versions.TestDocFreshnessVersions.test_body_drift_detected"
+  "test_doc_freshness_versions.TestDocFreshnessVersions.test_body_drift_detected",
+  "test_scripts_selfiter.TestSelfIteration.test_transport_corruption_scan_clean_and_catch",
+  "test_scripts_selfiter.TestSelfIteration.test_session_probe_green",
+  "test_scripts_cigates_eval.TestCiGates.test_secret_scan_real_repo_clean",
+  "test_approval.TestApproval.test_apply_log_records_approval",
+  "test_director.TestTaintConfig.test_invalid_config_falls_back_to_defaults",
+  "test_repo_rules_inject.TestRepoRulesInject.test_bad_repo_rc2"
  ]
 }
