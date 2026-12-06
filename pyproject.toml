@@ -1,3 +1,7 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "dev-agent"
 version = "2.111.0"
@@ -14,6 +18,9 @@ dependencies = [
     "tree-sitter-go>=0.25",   # MIT — Go 语法包（阶段四 4.2）
     "ast-grep-py>=0.4", # MIT — 多语言 AST 模式引擎（engines/astgrep_adapter）
 ]
+
+[project.scripts]
+dev-agent = "dev_agent.cli:main"
 
 [project.optional-dependencies]
 # LGPL 组件：仅 subprocess 隔离使用，按需单独安装，不进运行时 import 依赖
@@ -34,6 +41,10 @@ dev = [
 index-url = "https://pypi.tuna.tsinghua.edu.cn/simple"
 # r149 实验：override pytest 下界（isolated extra 全图解析回压排查）
 override-dependencies = ["pytest>=9; python_full_version >= '3.11'"]
+
+[tool.setuptools]
+# 仅打包 CLI 入口包；skills/engines/agent 等仍以仓库树形式随 editable 安装使用
+packages = ["dev_agent"]
 
 [tool.ruff]
 line-length = 100
