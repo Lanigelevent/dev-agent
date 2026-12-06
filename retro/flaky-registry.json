@@ -1,0 +1,5 @@
+{
+  "schema": "flaky-registry/1",
+  "note": "已知 flaky 隔离台账（M1-4）。当前基线 0 条：近两轮全量（M0/M1/M2/M3/M4）未登记同代码偶发。新增条目必须含 test/owner/reason/expires_at；过期由 scripts/flaky-registry.py 判红。",
+  "entries": []
+}

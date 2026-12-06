@@ -650,7 +650,7 @@ wheels = [
 [[package]]
 name = "dev-agent"
 version = "2.111.0"
-source = { virtual = "." }
+source = { editable = "." }
 dependencies = [
     { name = "ast-grep-py" },
     { name = "libcst" },
