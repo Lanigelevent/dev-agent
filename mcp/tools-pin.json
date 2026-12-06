@@ -1,8 +1,8 @@
 {
-  "bundle_sha256": "a7c6c5b4341d5640100c7185b3db447a9d37ee4c4fd10fd3f52fed08f4e07c55",
-  "generated_at": "2026-11-30T06:19:09",
+  "bundle_sha256": "6282592a34fbcfd6cbc62cdb498e88e2a4686d73ab8c8dfb37de3c02f980ee17",
+  "generated_at": "2026-12-06T18:16:42",
   "note": "由 mcp-selfscan.py pin 生成；与 TOOLS/policy 改动同 commit",
-  "policy_sha256": "d437a1b36beb2746280227dec35ab560ee2e1a8054c2d32d41c3ef76893617c6",
+  "policy_sha256": "4a63d9c22355044d523a9ed6fcb63f200206121273730660605dc0a1f4c97b40",
   "schema": "tools-pin/v1",
   "tools": {
     "code_review_apply": "5855d5320292de2dc2c0bae0e918aeaa42deb160282e94a6816a164b8a440796",

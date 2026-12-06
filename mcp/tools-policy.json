@@ -1,6 +1,7 @@
 {
   "schema": "tools-policy/v1",
-  "note": "工具分级门控清单（阶段 5 批次一 M4，round-233）。auto=直接执行；gated=自带闸（confirm/批准书），策略层放行、以工具内闸为准；deny=拒绝执行。未知工具一律 fail-closed 拒绝。清单演进须与 TOOLS/pin 同轮刷新（mcp-selfscan.py pin 同 commit）。",
+  "contract_version": "1",
+  "note": "工具分级门控清单（阶段 5 批次一 M4，round-233）。auto=直接执行；gated=自带闸（confirm/批准书），策略层放行、以工具内闸为准；deny=拒绝执行。未知工具一律 fail-closed 拒绝。清单演进须与 TOOLS/pin 同轮刷新（mcp-selfscan.py pin 同 commit）。contract_version 为对外契约版本号（M4，D-182）。",
   "tools": {
     "code_review_run": "auto",
     "code_review_scan": "auto",
